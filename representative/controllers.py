@@ -6,10 +6,6 @@ from candidate.models import PROFILE_IMAGE_TYPE_UNKNOWN, PROFILE_IMAGE_TYPE_UPLO
 from config.environment_variable_functions import get_environment_variable
 from datetime import datetime
 from django.db.models import Q
-from django.http import HttpResponse
-from exception.models import handle_exception
-import json
-from office_held.controllers import generate_office_held_dict_list_from_office_held_we_vote_id_list
 from politician.models import PoliticianManager
 from wevote_settings.constants import IS_BATTLEGROUND_YEARS_AVAILABLE
 import wevote_functions.admin
