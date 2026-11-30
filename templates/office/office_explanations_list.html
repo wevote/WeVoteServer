@@ -67,10 +67,21 @@
             </td>
             <td>{{ office.state_code }}</td>
             <td>{{ office.office_explanation|default:"(no explanation)"|truncatechars:120 }}</td>
-            <td class="u-wrap-links">
-              H: {% if office.video_url_horizontal %}<a href="{{ office.video_url_horizontal }}" target="_blank" class="u-wrap-links">{{ office.video_url_horizontal }}</a>{% else %}(no url){% endif %}<br>
-              S: {% if office.video_url_square %}<a href="{{ office.video_url_square }}" target="_blank" class="u-wrap-links">{{ office.video_url_square }}</a>{% else %}(no url){% endif %}<br>
-              V: {% if office.video_url_vertical %}<a href="{{ office.video_url_vertical }}" target="_blank" class="u-wrap-links">{{ office.video_url_vertical }}</a>{% else %}(no url){% endif %}
+            <td>
+              <div>
+              H: {% if office.video_url_horizontal %}<a href="{{ office.video_url_horizontal }}" target="_blank" rel="noopener noreferrer" title="{{ office.video_url_horizontal }}">Vimeo</a>{% endif %}
+              {% if office.video_url_horizontal and office.youtube_url_horizontal %} || {% endif %}
+              {% if office.youtube_url_horizontal %}<a href="{{ office.youtube_url_horizontal }}" target="_blank" rel="noopener noreferrer" title="{{ office.youtube_url_horizontal }}">YouTube</a>{% endif %}
+              {% if not office.video_url_horizontal and not office.youtube_url_horizontal %} (no url) {% endif %}
+              <br>
+              </div>
+              S: {% if office.video_url_square %}<a href="{{ office.video_url_square }}" target="_blank" rel="noopener noreferrer" title="{{ office.video_url_square }}">Vimeo</a>{% else %}(no url){% endif %}
+              <div>
+              V: {% if office.video_url_vertical %}<a href="{{ office.video_url_vertical }}" target="_blank" rel="noopener noreferrer" title="{{ office.video_url_vertical }}">Vimeo</a>{% endif %}
+              {% if office.video_url_vertical and office.youtube_url_vertical %} || {% endif %}
+              {% if office.youtube_url_vertical %}<a href="{{ office.youtube_url_vertical }}" target="_blank" rel="noopener noreferrer" title="{{ office.youtube_url_vertical }}">YouTube</a>{% endif %}
+              {% if not office.video_url_vertical and not office.youtube_url_vertical %} (no url) {% endif %}
+              </div>
             </td>
             <td>
               <a href="{% url 'office:office_explanation_contest_office_link' office.we_vote_id %}">Contest Office(s) to Link</a> (Linked: {{office.contest_office_links}})
