@@ -67,6 +67,7 @@ def representatives_query_doc_template_values(url_root):
                    '     "office_held_we_vote_id": string,\n' \
                    '     "state_code": string,\n' \
                    '     "vote_usa_office_id": string,\n' \
+                   '     "we_vote_id": string,\n' \
                    '   },\n' \
                    '  "representatives": list\n' \
                    '   [\n' \

@@ -80,6 +80,7 @@ def voter_representatives_retrieve_doc_template_values(url_root):
                    '     "race_office_level": string,\n' \
                    '     "state_code": string,\n' \
                    '     "vote_usa_office_id": string,\n' \
+                   '     "we_vote_id": string,\n' \
                    '     "representative_list": list\n' \
                    '      [\n' \
                    '        "ballot_item_display_name": string,\n' \
