@@ -15,6 +15,7 @@ from ballot.constants import RADIUS_OF_EARTH_IN_MILES, DEG_TO_RADS, DISTANCE_LIM
 from ballot.controllers import heal_geo_coordinates
 from ballot.models import ACos, Cos, Sin
 from config.environment_variable_functions import get_environment_variable
+from office.models import OfficeExplanation
 from office_held.controllers import generate_office_held_dict_from_office_held_object, \
     generate_office_held_dict_list_from_office_held_we_vote_id_list
 from office_held.models import OfficeHeld, OfficeHeldManager, OfficesHeldForLocation
@@ -553,12 +554,34 @@ def generate_office_held_list_from_object_list(
     status = ""
     success = True
 
+    # We need to retrieve OfficeExplanation data to add to one_office_dict
+    office_explanation_we_vote_id_list = []
+    for vote_usa_office_id, office_held_object in existing_offices_held_by_vote_usa_office_id_dict.items():
+        if positive_value_exists(office_held_object.office_explanation_we_vote_id):
+            if office_held_object.office_explanation_we_vote_id not in office_explanation_we_vote_id_list:
+                office_explanation_we_vote_id_list.append(office_held_object.office_explanation_we_vote_id)
+
+    office_explanation_dict = {}
+    if len(office_explanation_we_vote_id_list) > 0:
+        queryset = OfficeExplanation.objects.all()
+        queryset = queryset.filter(we_vote_id__in=office_explanation_we_vote_id_list)
+        office_explanation_list = list(queryset)
+        office_explanation_dict = \
+            {office_explanation.we_vote_id: office_explanation for office_explanation in office_explanation_list}
+
     # Loop through entries in existing_offices_held_by_vote_usa_office_id_dict with
     #  key being vote_usa_office_id and value being the OfficeHeld object
     dict_results = default_dict_results
     for vote_usa_office_id, office_held_object in existing_offices_held_by_vote_usa_office_id_dict.items():
+        office_explanation_object = None
         office_held_list_found = True
-        one_office_dict = generate_office_held_dict_from_office_held_object(office_held_object)
+
+        office_explanation_we_vote_id = office_held_object.office_explanation_we_vote_id
+        if positive_value_exists(office_explanation_we_vote_id):
+            office_explanation_object = office_explanation_dict.get(office_explanation_we_vote_id)
+
+        one_office_dict = generate_office_held_dict_from_office_held_object(
+            office_held_object, office_explanation_object)
 
         try:
             office_held_we_vote_id = office_held_object.office_held_we_vote_id

@@ -31,7 +31,7 @@ def generate_office_held_dict_list_from_office_held_object_list(office_held_list
     return results
 
 
-def generate_office_held_dict_from_office_held_object(office_held):
+def generate_office_held_dict_from_office_held_object(office_held, office_explanation=None):
     if isinstance(office_held, dict):
         get_field = lambda name: office_held.get(name, '')
         primary_party = candidate_party_display(get_field('primary_party'))
@@ -39,10 +39,15 @@ def generate_office_held_dict_from_office_held_object(office_held):
         get_field = lambda name: getattr(office_held, name, '')
         primary_party = office_held.political_party_display()
 
+    video_url_horizontal = office_explanation.video_url_horizontal if office_explanation else ''
+    video_url_vertical = office_explanation.video_url_vertical if office_explanation else ''
+    office_explanation_text = office_explanation.office_explanation if office_explanation else ''
+
     one_office_dict = {
         'district_id':                  get_field('district_id'),
         'district_name':                get_field('district_name'),
         'ocd_division_id':              get_field('ocd_division_id'),
+        'office_explanation_text':      office_explanation_text,
         'office_explanation_we_vote_id': get_field('office_explanation_we_vote_id'),
         'office_held_description':      get_field('office_held_description'),
         'office_held_facebook_url':     get_field('office_held_facebook_url'),
@@ -54,7 +59,10 @@ def generate_office_held_dict_from_office_held_object(office_held):
         'primary_party':                primary_party,
         'race_office_level':            get_field('race_office_level'),
         'state_code':                   get_field('state_code'),
+        'video_url_horizontal':         video_url_horizontal,
+        'video_url_vertical':           video_url_vertical,
         'vote_usa_office_id':           get_field('vote_usa_office_id'),
+        'we_vote_id':                   get_field('we_vote_id'),
     }
     return one_office_dict
 
