@@ -7,7 +7,7 @@
   "WE_VOTE_SERVER_DOMAIN_HTTPS":    "wevotedeveloper.com",
   "_comment":                       "Note that WE_VOTE_SERVER_PORT can be undefined if not needed",
   "WE_VOTE_SERVER_PORT":            "8000",
-  "WE_VOTE_SERVER_NGINX_PORT":      "8010",
+  "WE_VOTE_SERVER_STATIC_PORT":     "8010",
 
   "WEB_APP_ROOT_URL":               "http://localhost:3000",
   "CAMPAIGNS_ROOT_URL":             "http://localhost:3000",
