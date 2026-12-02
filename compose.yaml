@@ -48,7 +48,7 @@ services:
       - ${WE_VOTE_SERVER_DOMAIN_HTTP:-localhost}:0.0.0.0
       - ${WE_VOTE_SERVER_DOMAIN_HTTPS:-wevotedeveloper.com}:0.0.0.0
     build:
-      dockerfile: docker/Dockerfile.dev
+      dockerfile: docker/Dockerfile.prod
     depends_on:
       db:
         condition: service_healthy
@@ -83,10 +83,12 @@ services:
       - WE_VOTE_SERVER_DOMAIN_HTTP=${WE_VOTE_SERVER_DOMAIN_HTTP:-localhost}
       - WE_VOTE_SERVER_DOMAIN_HTTPS=${WE_VOTE_SERVER_DOMAIN_HTTPS:-wevotedeveloper.com}
       - WE_VOTE_SERVER_PORT=${WE_VOTE_SERVER_PORT:-8000}
+      - WE_VOTE_SERVER_NGINX_PORT=${WE_VOTE_SERVER_NGINX_PORT:-8010}
       - DEV_SERVER_SSL_CERT=${DEV_SERVER_SSL_CERT:-cert/wevotedeveloper.com.crt}
       - DEV_SERVER_SSL_KEY=${DEV_SERVER_SSL_KEY:-cert/wevotedeveloper.com_key.txt}
     volumes:
       - .:/wevote/code
+      - static_volume:/wevote/code/static
 
     networks:
       - wevote
@@ -94,6 +96,17 @@ services:
       - "127.0.0.1:8000:8000"  # WeVote API at http://localhost:8000 or https://wevotedeveloper.com:8000
       - "127.0.0.1:5678:5678"  # debugpy port for remote debugging
 
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:8010:8010"      # Access app + static files at http://localhost
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_volume:/wevote/code/static:ro
+    depends_on:
+      - api
+    networks:
+      - wevote
   pgadmin:
     image: dpage/pgadmin4:8.4
     environment:
@@ -118,3 +131,4 @@ volumes:
   localstack:
   postgres_data:
   pgadmin_data:
+  static_volume:
