@@ -207,6 +207,16 @@
           <button type="button"
                   class="btn btn-default btn-xs"
                   id="preview_vertical_btn">Vertical</button>
+          {% if office_explanation.youtube_url_horizontal %}
+            <button type="button"
+                  class="btn btn-default btn-xs"
+                  id="preview_horizontal_youtube_btn">HorizontalYT</button>
+          {% endif %}
+          {% if office_explanation.youtube_url_vertical %}
+            <button type="button"
+                    class="btn btn-default btn-xs"
+                    id="preview_vertical_youtube_btn">VerticalYT</button>
+          {% endif %}
         </div>
 
         <div id="video_preview_wrapper" style="width:100%; max-width:720px;">
@@ -256,25 +266,31 @@
     const btnH = document.getElementById('preview_horizontal_btn');
     const btnS = document.getElementById('preview_square_btn');
     const btnV = document.getElementById('preview_vertical_btn');
+    const btnHYT = document.getElementById('preview_horizontal_youtube_btn');
+    const btnVYT = document.getElementById('preview_vertical_youtube_btn');
 
-    // Keep track of selected source (default horizontal)
-    let active = 'horizontal';
+    // Keep track of selected source (default horizontal_youtube if present, else horizontal)
+    let active = btnHYT ? 'horizontal_youtube' : 'horizontal';
 
     function setActiveButton() {
       // Simple visual cue without needing extra CSS
-      [btnH, btnS, btnV].forEach(b => b.classList.remove('btn-primary'));
-      [btnH, btnS, btnV].forEach(b => b.classList.add('btn-default'));
+      [btnH, btnS, btnV, btnHYT, btnVYT].filter(Boolean).forEach(b => {
+        b.classList.remove('btn-primary');
+        b.classList.add('btn-default');
+      });
 
-      if (active === 'horizontal') btnH.classList.add('btn-primary');
-      if (active === 'square')     btnS.classList.add('btn-primary');
-      if (active === 'vertical')   btnV.classList.add('btn-primary');
+      if (active === 'horizontal' && btnH) btnH.classList.add('btn-primary');
+      if (active === 'square' && btnS)     btnS.classList.add('btn-primary');
+      if (active === 'vertical' && btnV)   btnV.classList.add('btn-primary');
+      if (active === 'horizontal_youtube' && btnHYT) btnHYT.classList.add('btn-primary');
+      if (active === 'vertical_youtube' && btnVYT)   btnVYT.classList.add('btn-primary');
     }
 
     function setAspectRatio(mode) {
       // horizontal 16:9, square 1:1, vertical 9:16
       let paddingTop = '56.25%'; // 16:9
       if (mode === 'square') paddingTop = '100%';
-      if (mode === 'vertical') paddingTop = '177.78%'; // 16/9 * 100
+      if (mode === 'vertical' || mode === 'vertical_youtube') paddingTop = '177.78%'; // 16/9 * 100
       aspectBox.style.paddingTop = paddingTop;
     }
 
@@ -311,9 +327,11 @@
     }
 
     function getActiveUrl() {
-      if (active === 'horizontal') return horizontalInput?.value || horizontal_youtubeInput?.value || '';
+      if (active === 'horizontal') return horizontalInput?.value || '';
       if (active === 'square')     return squareInput?.value || '';
-      if (active === 'vertical')   return verticalInput?.value || vertical_youtubeInput?.value || '';
+      if (active === 'vertical')   return verticalInput?.value || '';
+      if (active === 'horizontal_youtube')   return horizontal_youtubeInput?.value || '';
+      if (active === 'vertical_youtube')   return vertical_youtubeInput?.value || '';
       return '';
     }
 
@@ -337,9 +355,11 @@
     }
 
     // Button handlers
-    btnH.addEventListener('click', function() { active = 'horizontal'; renderPreview(); });
-    btnS.addEventListener('click', function() { active = 'square'; renderPreview(); });
-    btnV.addEventListener('click', function() { active = 'vertical'; renderPreview(); });
+    if (btnH)   btnH.addEventListener('click', function() { active = 'horizontal'; renderPreview(); });
+    if (btnS)   btnS.addEventListener('click', function() { active = 'square'; renderPreview(); });
+    if (btnV)   btnV.addEventListener('click', function() { active = 'vertical'; renderPreview(); });
+    if (btnHYT) btnHYT.addEventListener('click', function() { active = 'horizontal_youtube'; renderPreview(); });
+    if (btnVYT) btnVYT.addEventListener('click', function() { active = 'vertical_youtube'; renderPreview(); });
 
     // Live update when URLs change
     [horizontalInput, squareInput, verticalInput, horizontal_youtubeInput, vertical_youtubeInput].forEach(function(input) {
