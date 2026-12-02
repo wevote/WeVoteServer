@@ -2478,6 +2478,8 @@ def office_explanation_process_view(request):
     office_video_url_horizontal = request.POST.get('video_url_horizontal', '')
     office_video_url_square = request.POST.get('video_url_square', '')
     office_video_url_vertical = request.POST.get('video_url_vertical', '')
+    office_youtube_url_horizontal = request.POST.get('youtube_url_horizontal', '')
+    office_youtube_url_vertical = request.POST.get('youtube_url_vertical', '')
     contest_office_search = request.POST.get('contest_office_search', '')
     office_held_search = request.POST.get('office_held_search', '')
     we_vote_id = request.POST.get('we_vote_id', '')
@@ -2571,6 +2573,8 @@ def office_explanation_process_view(request):
                     video_url_horizontal=office_video_url_horizontal,
                     video_url_square=office_video_url_square,
                     video_url_vertical=office_video_url_vertical,
+                    youtube_url_horizontal=office_youtube_url_horizontal,
+                    youtube_url_vertical=office_youtube_url_vertical,
                     state_code=state_code,
                     we_vote_id=None,
                 )
@@ -2583,6 +2587,8 @@ def office_explanation_process_view(request):
                 office_explanation.video_url_horizontal = office_video_url_horizontal
                 office_explanation.video_url_square = office_video_url_square
                 office_explanation.video_url_vertical = office_video_url_vertical
+                office_explanation.youtube_url_horizontal = office_youtube_url_horizontal
+                office_explanation.youtube_url_vertical = office_youtube_url_vertical
                 office_explanation.state_code = state_code
                 office_explanation.save()
                 messages.add_message(request, messages.INFO, 'Office explanation updated.')

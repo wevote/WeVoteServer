@@ -2063,6 +2063,8 @@ class OfficeExplanation(models.Model):
     video_url_horizontal = models.TextField(null=True)
     video_url_square = models.TextField(null=True)
     video_url_vertical = models.TextField(null=True)
+    youtube_url_horizontal = models.TextField(null=True)
+    youtube_url_vertical = models.TextField(null=True)
     we_vote_id = models.CharField(max_length=255, default=None, null=True, unique=True)
 
     class Meta:
