@@ -48,7 +48,7 @@ services:
       - ${WE_VOTE_SERVER_DOMAIN_HTTP:-localhost}:0.0.0.0
       - ${WE_VOTE_SERVER_DOMAIN_HTTPS:-wevotedeveloper.com}:0.0.0.0
     build:
-      dockerfile: docker/Dockerfile.prod
+      dockerfile: docker/Dockerfile.dev
     depends_on:
       db:
         condition: service_healthy
