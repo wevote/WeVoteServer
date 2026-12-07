@@ -31,6 +31,8 @@ def get_max_id(table_name):
     Runs on the Master server
     :return: the number of rows
     """
+    if table_name not in allowable_tables:
+        return None
     conn = get_psycopg2_connection()
     with conn.cursor() as cursor:
         sql = "SELECT MAX(id) FROM {table_name};".format(table_name=table_name)
