@@ -10,15 +10,8 @@
 {% load humanize %}
 {% include "admin_tools/loading_banner.html" %}
 
-<!-- Audience Builder Drawer CSS -->
-<style>
-    {% include "email_outbound/css/_audience_builder_drawer_styles.html" %}
-</style>
-
-<!-- Audience Builder Drawer Javascript -->
-<script>
-    {% include "email_outbound/js/_audience_builder_drawer_js.html" %}
-</script>
+<link rel="stylesheet" href="{% static 'css/audience_builder_drawer.css' %}">
+<script src="{% static 'js/audience_builder_drawer.js' %}"></script>
 
 <style>
   .wv-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
