@@ -7,15 +7,8 @@
 {% block content %}
 {% include "admin_tools/loading_banner.html" %}
 
-<!-- Message Sent Drawer CSS -->
-<style>
-    {% include "email_outbound/css/_message_sent_drawer_styles.html" %}
-</style>
-
-<!-- Message Sent Drawer Javascript -->
-<script>
-    {% include "email_outbound/js/_message_sent_drawer_js.html" %}
-</script>
+<link rel="stylesheet" href="{% static 'css/message_sent_drawer.css' %}">
+<script src="{% static 'js/message_sent_drawer.js' %}"></script>
 
 <link rel="stylesheet" href="{% static 'css/email_outbound_campaign.css' %}">
 <script src="{% static 'js/email_outbound_campaign.js' %}"></script>
