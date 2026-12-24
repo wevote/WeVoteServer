@@ -14,12 +14,9 @@ import requests
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
-from nameparser import HumanName
-from nameparser.config import CONSTANTS
 import wevote_functions.admin
 from config.environment_variable_functions import get_environment_variable
 # from wevote_functions.functions_date import DATE_FORMAT_A_DBY_HMS_GMT
-CONSTANTS.string_format = "{title} {first} {middle} \"{nickname}\" {last} {suffix}"
 
 # We don't want to include the actual constants from organization/models.py, since that can cause include conflicts
 CORPORATION = 'C'
@@ -454,24 +451,6 @@ DISTRICT_PAIR_PATTERNS_XTH = [
     ['district {district_number}', '{district_number}th district'],
     ['{district_number}th congressional district', 'district {district_number}'],
 ]
-
-LETTER_LIST = string.ascii_uppercase
-MIDDLE_INITIAL_SUBSTRINGS = []
-for letter in LETTER_LIST:
-    letter_substring = " {letter}. ".format(letter=letter)
-    MIDDLE_INITIAL_SUBSTRINGS.append(letter_substring)
-    letter_substring = " {letter} ".format(letter=letter)
-    MIDDLE_INITIAL_SUBSTRINGS.append(letter_substring)
-
-MIDDLE_INITIAL_WITH_PERIOD_SUBSTRINGS = []
-for letter in LETTER_LIST:
-    letter_substring = " {letter}. ".format(letter=letter)
-    MIDDLE_INITIAL_WITH_PERIOD_SUBSTRINGS.append(letter_substring)
-
-MIDDLE_INITIAL_WITHOUT_PERIOD_SUBSTRINGS = []
-for letter in LETTER_LIST:
-    letter_substring = " {letter} ".format(letter=letter)
-    MIDDLE_INITIAL_WITHOUT_PERIOD_SUBSTRINGS.append(letter_substring)
 
 
 def add_to_list_if_positive_value_exists(value=None, incoming_list=[]):
@@ -978,14 +957,6 @@ def extract_zip_formatted_from_zip9(zip9):
     return formatted_zip_text
 
 
-# precompile when this "functions" app is loaded
-pattern_quotes = re.compile(r'"([A-Z]+)\s?""([A-Z]+)""\s?([A-Z]+)"')
-pattern_nick_in_middle = re.compile(r'(.*?)(?:[`\'])([A-Z.]+)(?:[`\'])(.*?)$')
-pattern_nick_in_middle_paren = re.compile(r'(.*?)(?:\()([A-Z]+)(?:\) )(.*?)$')
-pattern_nick_in_middle_quotes = re.compile(r'(.*?)(?:[`\"])([A-Z.]+)(?:[`\"])(.*?)$')
-pattern_nick_at_end = re.compile(r'(.*?)\s+(.*?)\s+\((.*?)\)$')
-
-
 def display_city_with_correct_capitalization(original_city):
     if original_city is not None and not callable(original_city):
         city = str(original_city)
@@ -1005,63 +976,6 @@ def display_city_with_correct_capitalization(original_city):
 
         return city
     return original_city
-
-
-def display_full_name_with_correct_capitalization(full_name):
-    """
-    See documentation here: https://github.com/derek73/python-nameparser
-    :param full_name:
-    :return:
-    """
-    if full_name is not None and not callable(full_name):
-        full_name = str(full_name)
-        full_name.strip()
-        try:
-            # Special case for nicknames from Google civic ... "MARY ""MELL"" FLYNN"
-            nick = pattern_quotes.search(full_name)
-            if nick and len(nick.groups()) == 3:
-                return_string = nick.group(1).title() + ' "' + nick.group(2).title() + '" ' + nick.group(3).title()
-                return return_string.replace("  ", " ")
-            # Special case for nicknames from Google civic ...
-            # BEATRICE `BEA` E. GUNN PHILLIPS  ...  CARLOS 'CHUCK' TAYLOR   ...  CAROL 'C.J.' KEAVNEY
-            nick2 = pattern_nick_in_middle.search(full_name)
-            if nick2 and len(nick2.groups()) == 3:
-                return_string = nick2.group(1).title() + ' "' + nick2.group(2).title() + '" ' + nick2.group(3).title()
-                return return_string.replace("  ", " ")
-            # Special case for nicknames from Google civic ...  LORRAINE (LORI) GEITTMANN
-            nick3 = pattern_nick_in_middle_paren.search(full_name)
-            if nick3 and len(nick3.groups()) == 3:
-                return_string = nick3.group(1).title() + ' "' + nick3.group(2).title() + '" ' + nick3.group(3).title()
-                return return_string.replace("  ", " ")
-            # Special case for nicknames with correct nickname quotes ...  LORRAINE "LORI" GEITTMANN
-            nick3 = pattern_nick_in_middle_quotes.search(full_name)
-            if nick3 and len(nick3.groups()) == 3:
-                return_string = nick3.group(1).title() + ' "' + nick3.group(2).title() + '" ' + nick3.group(3).title()
-                return return_string.replace("  ", " ")
-
-            # Special case for nicknames from Google civic ...  ISRAEL RODRIGUEZ (IROD)
-            # This will not work for someone with a middle name, wouldn't know where to put the nickname
-            nick4 = pattern_nick_at_end.search(full_name)
-            if nick4 and len(nick4.groups()) == 3 and nick4.group(3) != "WITHDRAWN":
-                return_string = nick4.group(1).title() + ' "' + nick4.group(3).title() + '" ' + nick4.group(2).title()
-                return return_string.replace("  ", " ")
-        except Exception as e:
-            logger.error('Parsing/regex error in display_full_name_with_correct_capitalization: ', e)
-        pattern = r'^([A-Z]\.[A-Z]\.).*?'
-        cap = re.search(pattern, full_name)
-        full_name_parsed = HumanName(full_name)
-        full_name_parsed.capitalize()
-        full_name_str = str(full_name_parsed)
-        if cap is not None:             # Handle "A.J. BRADY" so it is not "A.j. Brady"
-            full_name_str = full_name_str.replace(full_name_str[0:4], cap.group(), 1)
-
-        if " del " in full_name_str:  # Handle "EVE FRANCES DEL CASTELLO" so it is not " => "Eve Frances del Castello"
-            full_name_str = full_name_str.replace(' del ', ' Del ')
-
-        full_name_str = full_name_str.replace("  ", " ")
-
-        return full_name_str
-    return ""
 
 
 def convert_district_scope_to_ballotpedia_race_office_level(district_scope):
@@ -1136,96 +1050,6 @@ def extract_email_addresses_from_string(incoming_string):
         list_of_emails.append(email)
 
     return list_of_emails
-
-
-def extract_title_from_full_name(full_name):
-    """
-    See documentation here: https://github.com/derek73/python-nameparser
-    :param full_name:
-    :return:
-    """
-    if full_name is not None and not callable(full_name):
-        full_name = str(full_name)
-        full_name.strip()
-        full_name_parsed = HumanName(full_name)
-        title = full_name_parsed.title
-        return title
-    return ""
-
-
-def extract_first_name_from_full_name(full_name):
-    """
-    See documentation here: https://github.com/derek73/python-nameparser
-    :param full_name:
-    :return:
-    """
-    if full_name is not None and not callable(full_name):
-        full_name = str(full_name)
-        full_name.strip()
-        full_name_parsed = HumanName(full_name)
-        first_name = full_name_parsed.first
-        return first_name
-    return ""
-
-
-def extract_middle_name_from_full_name(full_name):
-    """
-    See documentation here: https://github.com/derek73/python-nameparser
-    :param full_name:
-    :return:
-    """
-    if full_name is not None and not callable(full_name):
-        full_name = str(full_name)
-        full_name.strip()
-        full_name_parsed = HumanName(full_name)
-        middle_name = full_name_parsed.middle
-        return middle_name
-    return ""
-
-
-def extract_last_name_from_full_name(full_name):
-    """
-    See documentation here: https://github.com/derek73/python-nameparser
-    :param full_name:
-    :return:
-    """
-    if full_name is not None and not callable(full_name):
-        full_name = str(full_name)
-        full_name.strip()
-        full_name_parsed = HumanName(full_name)
-        last_name = full_name_parsed.last
-        return last_name
-    return ""
-
-
-def extract_suffix_from_full_name(full_name):
-    """
-    See documentation here: https://github.com/derek73/python-nameparser
-    :param full_name:
-    :return:
-    """
-    if full_name is not None and not callable(full_name):
-        full_name = str(full_name)
-        full_name.strip()
-        full_name_parsed = HumanName(full_name)
-        suffix = full_name_parsed.suffix
-        return suffix
-    return ""
-
-
-def extract_nickname_from_full_name(full_name):
-    """
-    See documentation here: https://github.com/derek73/python-nameparser
-    :param full_name:
-    :return:
-    """
-    if full_name is not None and not callable(full_name):
-        full_name = str(full_name)
-        full_name.strip()
-        full_name_parsed = HumanName(full_name)
-        nickname = full_name_parsed.nickname
-        return nickname
-    return ""
 
 
 def extract_vote_usa_measure_id(raw_vote_usa_measure_id):
@@ -2043,154 +1867,6 @@ def process_request_from_master(request, message_text, get_url, get_params):
         print(status_message)
 
     return import_results, structured_json
-
-
-def add_period_to_middle_name_initial(name):
-    modified_name = name.replace(' A ', ' A. ')
-    modified_name = modified_name.replace(' B ', ' B. ')
-    modified_name = modified_name.replace(' C ', ' C. ')
-    modified_name = modified_name.replace(' D ', ' D. ')
-    modified_name = modified_name.replace(' E ', ' E. ')
-    modified_name = modified_name.replace(' F ', ' F. ')
-    modified_name = modified_name.replace(' G ', ' G. ')
-    modified_name = modified_name.replace(' H ', ' H. ')
-    modified_name = modified_name.replace(' I ', ' I. ')
-    modified_name = modified_name.replace(' J ', ' J. ')
-    modified_name = modified_name.replace(' K ', ' K. ')
-    modified_name = modified_name.replace(' L ', ' L. ')
-    modified_name = modified_name.replace(' M ', ' M. ')
-    modified_name = modified_name.replace(' N ', ' N. ')
-    modified_name = modified_name.replace(' O ', ' O. ')
-    modified_name = modified_name.replace(' P ', ' P. ')
-    modified_name = modified_name.replace(' Q ', ' Q. ')
-    modified_name = modified_name.replace(' R ', ' R. ')
-    modified_name = modified_name.replace(' S ', ' S. ')
-    modified_name = modified_name.replace(' T ', ' T. ')
-    modified_name = modified_name.replace(' U ', ' U. ')
-    modified_name = modified_name.replace(' V ', ' V. ')
-    modified_name = modified_name.replace(' W ', ' W. ')
-    modified_name = modified_name.replace(' X ', ' X. ')
-    modified_name = modified_name.replace(' Y ', ' Y. ')
-    modified_name = modified_name.replace(' Z ', ' Z. ')
-    if len(name) != len(modified_name):
-        name_changed = True
-    else:
-        name_changed = False
-    results = {
-        'status': "ADD_PERIOD_TO_MIDDLE_NAME_INITIAL ",
-        'success': True,
-        'incoming_name': name,
-        'modified_name': modified_name,
-        'name_changed': name_changed,
-    }
-    return results
-
-
-def remove_middle_initial_from_name(name):
-    modified_name = name
-    uppercase_a_through_z = list(string.ascii_uppercase)
-    for middle_initial in uppercase_a_through_z:
-        modified_name = modified_name.replace(" {middle_initial} ".format(middle_initial=middle_initial), ' ')
-        modified_name = modified_name.replace(" {middle_initial}. ".format(middle_initial=middle_initial), ' ')
-    if len(name) != len(modified_name):
-        name_changed = True
-    else:
-        name_changed = False
-    results = {
-        'status': "REMOVE_MIDDLE_INITIAL ",
-        'success': True,
-        'incoming_name': name,
-        'modified_name': modified_name,
-        'name_changed': name_changed,
-    }
-    return results
-
-
-def remove_period_from_middle_name_initial(name):
-    modified_name = name.replace(' A. ', ' A ')
-    modified_name = modified_name.replace(' B. ', ' B ')
-    modified_name = modified_name.replace(' C. ', ' C ')
-    modified_name = modified_name.replace(' D. ', ' D ')
-    modified_name = modified_name.replace(' E. ', ' E ')
-    modified_name = modified_name.replace(' F. ', ' F ')
-    modified_name = modified_name.replace(' G. ', ' G ')
-    modified_name = modified_name.replace(' H. ', ' H ')
-    modified_name = modified_name.replace(' I. ', ' I ')
-    modified_name = modified_name.replace(' J. ', ' J ')
-    modified_name = modified_name.replace(' K. ', ' K ')
-    modified_name = modified_name.replace(' L. ', ' L ')
-    modified_name = modified_name.replace(' M. ', ' M ')
-    modified_name = modified_name.replace(' N. ', ' N ')
-    modified_name = modified_name.replace(' O. ', ' O ')
-    modified_name = modified_name.replace(' P. ', ' P ')
-    modified_name = modified_name.replace(' Q. ', ' Q ')
-    modified_name = modified_name.replace(' R. ', ' R ')
-    modified_name = modified_name.replace(' S. ', ' S ')
-    modified_name = modified_name.replace(' T. ', ' T ')
-    modified_name = modified_name.replace(' U. ', ' U ')
-    modified_name = modified_name.replace(' V. ', ' V ')
-    modified_name = modified_name.replace(' W. ', ' W ')
-    modified_name = modified_name.replace(' X. ', ' X ')
-    modified_name = modified_name.replace(' Y. ', ' Y ')
-    modified_name = modified_name.replace(' Z. ', ' Z ')
-    if len(name) != len(modified_name):
-        name_changed = True
-    else:
-        name_changed = False
-    results = {
-        'status': "REMOVE_PERIOD_FROM_MIDDLE_NAME_INITIAL ",
-        'success': True,
-        'incoming_name': name,
-        'modified_name': modified_name,
-        'name_changed': name_changed,
-    }
-    return results
-
-
-def add_period_to_name_prefix_and_suffix(name):
-    modified_name = name.replace(', JR', ' JR.')
-    modified_name = modified_name.replace(' JR', ' JR.')
-    modified_name = modified_name.replace(', Jr', ' Jr.')
-    modified_name = modified_name.replace(' Jr', ' Jr.')
-    modified_name = modified_name.replace(', SR', ' SR.')
-    modified_name = modified_name.replace(' SR', ' SR.')
-    modified_name = modified_name.replace(', Sr', ' Sr.')
-    modified_name = modified_name.replace(' Sr', ' Sr.')
-    if len(name) != len(modified_name):
-        name_changed = True
-    else:
-        name_changed = False
-    results = {
-        'status': "ADD_PERIOD_TO_NAME_PREFIX_OR_SUFFIX ",
-        'success': True,
-        'incoming_name': name,
-        'modified_name': modified_name,
-        'name_changed': name_changed,
-    }
-    return results
-
-
-def remove_period_from_name_prefix_and_suffix(name):
-    modified_name = name.replace(', JR. ', '  JR')
-    modified_name = modified_name.replace(' JR.', ' JR')
-    modified_name = modified_name.replace(', Jr.', ' Jr')
-    modified_name = modified_name.replace(' Jr.', ' Jr')
-    modified_name = modified_name.replace(', SR.', ' SR')
-    modified_name = modified_name.replace(' SR.', ' SR')
-    modified_name = modified_name.replace(', Sr.', ' Sr')
-    modified_name = modified_name.replace(' Sr.', ' Sr')
-    if len(name) != len(modified_name):
-        name_changed = True
-    else:
-        name_changed = False
-    results = {
-        'status': "REMOVE_PERIOD_FROM_NAME_PREFIX_OR_SUFFIX ",
-        'success': True,
-        'incoming_name': name,
-        'modified_name': modified_name,
-        'name_changed': name_changed,
-    }
-    return results
 
 
 def return_first_x_words(original_string, number_of_words_to_return, include_ellipses=False):

@@ -12,12 +12,11 @@ from office_held.models import OfficeHeld
 from wevote_settings.constants import IS_BATTLEGROUND_YEARS_AVAILABLE, OFFICE_HELD_YEARS_AVAILABLE
 from wevote_settings.models import fetch_next_we_vote_id_representative_integer, fetch_site_unique_id_prefix
 import wevote_functions.admin
-from wevote_functions.functions import candidate_party_display, convert_to_int, \
-    display_full_name_with_correct_capitalization, \
-    extract_title_from_full_name, extract_first_name_from_full_name, extract_middle_name_from_full_name, \
-    extract_last_name_from_full_name, extract_suffix_from_full_name, extract_nickname_from_full_name, \
-    extract_state_from_ocd_division_id, extract_twitter_handle_from_text_string, \
-    positive_value_exists
+from wevote_functions.functions import candidate_party_display, convert_to_int, extract_state_from_ocd_division_id, \
+    extract_twitter_handle_from_text_string, positive_value_exists
+from wevote_functions.functions_name import display_full_name_with_correct_capitalization, \
+    extract_first_name_from_full_name, extract_last_name_from_full_name, extract_middle_name_from_full_name, \
+    extract_nickname_from_full_name, extract_suffix_from_full_name, extract_title_from_full_name
 
 logger = wevote_functions.admin.get_logger(__name__)
 
@@ -205,14 +204,13 @@ def attach_defaults_values_to_representative_object(representative, defaults):
 
 
 class Representative(models.Model):
-    # This entry is for a person elected into an office. Not the same as a Politician entry, which is the person
+    # This entry is for a person elected into an office. Different from a Politician entry, which is the person
     #  whether they are in office or not.
     # The we_vote_id identifier is unique across all We Vote sites, and allows us to share our data with other
     # organizations
     # It starts with "wv" then we add on a database specific identifier like "3v" (WeVoteSetting.site_unique_id_prefix)
     # then the string "rep", and then a sequential integer like "123".
     # We keep the last value in WeVoteSetting.we_vote_id_last_representative_integer
-    objects = None
     we_vote_id = models.CharField(
         verbose_name="we vote permanent id of this person in this position",
         max_length=255, default=None, null=True,
@@ -363,6 +361,26 @@ class Representative(models.Model):
     year_in_office_2030 = models.BooleanField(default=None, null=True)
     youtube_url = models.TextField(blank=True, null=True)
 
+    objects = None
+
+    # We override the save function, so we can auto-generate we_vote_id
+    def save(self, *args, **kwargs):
+        # Even if this data came from another source we still need a unique we_vote_id
+        if self.we_vote_id:
+            self.we_vote_id = self.we_vote_id.strip().lower()
+        if self.we_vote_id == "" or self.we_vote_id is None:  # If there isn't a value...
+            # ...generate a new id
+            site_unique_id_prefix = fetch_site_unique_id_prefix()
+            next_local_integer = fetch_next_we_vote_id_representative_integer()
+            # "wv" = We Vote
+            # site_unique_id_prefix = a generated (or assigned) unique id for one server running We Vote
+            # "rep" = tells us this is a unique id for a Representative
+            # next_integer = a unique, sequential integer for this server - not necessarily tied to database id
+            self.we_vote_id = "wv{site_unique_id_prefix}rep{next_integer}".format(
+                site_unique_id_prefix=site_unique_id_prefix,
+                next_integer=next_local_integer,
+            )
+        super(Representative, self).save(*args, **kwargs)
 
     def office_held(self):
         try:
@@ -446,25 +464,6 @@ class Representative(models.Model):
 
     def political_party_display(self):
         return candidate_party_display(self.political_party)
-
-    # We override the save function, so we can auto-generate we_vote_id
-    def save(self, *args, **kwargs):
-        # Even if this data came from another source we still need a unique we_vote_id
-        if self.we_vote_id:
-            self.we_vote_id = self.we_vote_id.strip().lower()
-        if self.we_vote_id == "" or self.we_vote_id is None:  # If there isn't a value...
-            # ...generate a new id
-            site_unique_id_prefix = fetch_site_unique_id_prefix()
-            next_local_integer = fetch_next_we_vote_id_representative_integer()
-            # "wv" = We Vote
-            # site_unique_id_prefix = a generated (or assigned) unique id for one server running We Vote
-            # "rep" = tells us this is a unique id for a Representative
-            # next_integer = a unique, sequential integer for this server - not necessarily tied to database id
-            self.we_vote_id = "wv{site_unique_id_prefix}rep{next_integer}".format(
-                site_unique_id_prefix=site_unique_id_prefix,
-                next_integer=next_local_integer,
-            )
-        super(Representative, self).save(*args, **kwargs)
 
 
 def mimic_google_civic_initials(name):

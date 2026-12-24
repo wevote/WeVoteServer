@@ -141,7 +141,6 @@ class PositionEntered(models.Model):
     # It starts with "wv" then we add on a database specific identifier like "3v" (WeVoteSetting.site_unique_id_prefix)
     # then the string "pos", and then a sequential integer like "123".
     # We keep the last value in WeVoteSetting.we_vote_id_last_position_integer
-    objects = None
     we_vote_id = models.CharField(
         verbose_name="we vote permanent id", max_length=255, default=None, null=True, blank=True, unique=True)
 
@@ -271,6 +270,8 @@ class PositionEntered(models.Model):
     candidate_campaign_we_vote_id = models.CharField(
         verbose_name="we vote permanent id for the candidate", max_length=255, null=True,
         blank=True, unique=False)
+    # For crowdsourced candidates, we attach position to that temporary ID, instead of candidate_campaign_we_vote_id
+    candidate_crowdsourced_id = models.PositiveIntegerField(null=True, unique=False, db_index=True)
     # The candidate's name as passed over by Google Civic. We save this so we can match to this candidate if an import
     # doesn't include a we_vote_id we recognize.
     google_civic_candidate_name = models.CharField(verbose_name="candidate name exactly as received from google civic",
@@ -279,6 +280,8 @@ class PositionEntered(models.Model):
     # doesn't include a we_vote_id we recognize.
     google_civic_measure_title = models.CharField(verbose_name="measure title exactly as received from google civic",
                                                   max_length=255, null=True, blank=True)
+    # For crowdsourced politicians, we attach position to that temporary ID, instead of politician_we_vote_id
+    politician_crowdsourced_id = models.PositiveIntegerField(null=True, unique=False, db_index=True)
     # Useful for queries based on Politicians -- not the main table we use for ballot display though
     politician_id = models.BigIntegerField(verbose_name='', null=True, blank=True)
     politician_we_vote_id = models.CharField(
@@ -326,8 +329,7 @@ class PositionEntered(models.Model):
     # abuse_flag = models.BooleanField(default=False)
     # orig_json = models.TextField(blank=True)
 
-    def __unicode__(self):
-        return self.stance
+    objects = None
 
     class Meta:
         indexes = [
@@ -351,6 +353,9 @@ class PositionEntered(models.Model):
                 name='cand_and_election_index'),
         ]
         ordering = ('date_entered',)
+
+    def __unicode__(self):
+        return self.stance
 
     # We override the save function, so we can auto-generate we_vote_id
     def save(self, *args, **kwargs):
@@ -774,9 +779,6 @@ class PositionForFriends(models.Model):
     # abuse_flag = models.BooleanField(default=False)
     # orig_json = models.TextField(blank=True)
 
-    def __unicode__(self):
-        return self.stance
-
     class Meta:
         indexes = [
             models.Index(
@@ -799,6 +801,9 @@ class PositionForFriends(models.Model):
                 name='friends_for_org_candidate'),
         ]
         ordering = ('date_entered',)
+
+    def __unicode__(self):
+        return self.stance
 
     # We override the save function, so we can auto-generate we_vote_id
     def save(self, *args, **kwargs):

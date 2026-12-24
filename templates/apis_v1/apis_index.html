@@ -448,6 +448,27 @@
               {#        </tr>#}
               <tr>
                 <td>
+                  <a href="{% url 'apis_v1:voterBallotItemCrowdsourcedSaveDocs' %}">voterBallotItemCrowdsourcedSave</a>
+                </td>
+                <td></td>
+                <td>
+                  Save a new or existing crowdsourced ballot item, then return a list of ballot items to
+                    display for the current voter that have been crowdsourced
+                    by other voters.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="{% url 'apis_v1:voterBallotItemsCrowdsourcedDocs' %}">voterBallotItemsCrowdsourced</a>
+                </td>
+                <td></td>
+                <td>
+                  Retrieve a list of ballot items to display for the current voter that have been crowdsourced
+                    by other voters.
+                </td>
+              </tr>
+              <tr>
+                <td>
                   <a href="{% url 'apis_v1:voterBallotItemsRetrieveDocs' %}">voterBallotItemsRetrieve</a>
                 </td>
                 <td>c3</td>
@@ -975,6 +996,13 @@
                   The total number of Likes that a position has received, either from the perspective of
                   your network of friends, or the entire network.
                 </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="{% url 'apis_v1:voterFlagSaveDocs' %}">voterFlagSave</a>
+                </td>
+                <td></td>
+                <td>Save or update one voter's flagging of an item.</td>
               </tr>
               <tr>
                 <td>

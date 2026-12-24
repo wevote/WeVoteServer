@@ -65,6 +65,7 @@ INSTALLED_APPS = (
     'candidate',
     'challenge',
     'config',
+    'crowdsource',
     'donate',
     'election',
     'electoral_district',

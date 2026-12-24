@@ -9,8 +9,9 @@ from django.db.models import Q
 from politician.models import PoliticianManager
 from wevote_settings.constants import IS_BATTLEGROUND_YEARS_AVAILABLE
 import wevote_functions.admin
-from wevote_functions.functions import add_period_to_middle_name_initial, add_period_to_name_prefix_and_suffix, \
-    convert_to_int, convert_to_political_party_constant, positive_value_exists, process_request_from_master, \
+from wevote_functions.functions import convert_to_int, convert_to_political_party_constant, positive_value_exists, \
+    process_request_from_master
+from wevote_functions.functions_name import add_period_to_middle_name_initial, add_period_to_name_prefix_and_suffix, \
     remove_period_from_middle_name_initial, remove_period_from_name_prefix_and_suffix
 from wevote_functions.functions_date import DATE_FORMAT_YMD_HMS
 from .models import Representative, RepresentativeManager, REPRESENTATIVE_UNIQUE_IDENTIFIERS

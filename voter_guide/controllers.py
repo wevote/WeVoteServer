@@ -1313,7 +1313,7 @@ def voter_guide_possibility_highlights_retrieve_for_api(  # voterGuidePossibilit
     limit_to_these_last_names = []
     names_list_found = len(names_list) > 0
     if names_list_found:
-        from wevote_functions.functions import extract_last_name_from_full_name
+        from wevote_functions.functions_name import extract_last_name_from_full_name
         for one_name in names_list:
             try:
                 last_name = extract_last_name_from_full_name(one_name)

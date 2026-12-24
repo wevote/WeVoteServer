@@ -6,8 +6,8 @@ from django.utils.text import slugify
 from politician.models import Politician, PoliticianSEOFriendlyPath
 import string
 import wevote_functions.admin
-from wevote_functions.functions import convert_state_code_to_state_text, \
-    display_full_name_with_correct_capitalization, generate_random_string, positive_value_exists
+from wevote_functions.functions import convert_state_code_to_state_text, generate_random_string, positive_value_exists
+from wevote_functions.functions_name import display_full_name_with_correct_capitalization
 
 logger = wevote_functions.admin.get_logger(__name__)
 

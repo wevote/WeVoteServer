@@ -13,9 +13,8 @@ from exception.models import handle_record_found_more_than_one_exception, \
     handle_record_not_found_exception
 from organization.models import OrganizationManager, OrganizationTeamMember
 from politician.models import Politician
-from wevote_functions.functions import convert_to_int, \
-    extract_first_name_from_full_name, extract_last_name_from_full_name, \
-    positive_value_exists
+from wevote_functions.functions import convert_to_int, positive_value_exists
+from wevote_functions.functions_name import extract_first_name_from_full_name, extract_last_name_from_full_name
 from wevote_functions.functions_date import generate_date_as_integer, get_current_year_as_integer
 from wevote_settings.models import fetch_next_we_vote_id_challenge_integer, \
     fetch_next_we_vote_id_challenge_news_item_integer, fetch_site_unique_id_prefix

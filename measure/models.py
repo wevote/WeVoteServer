@@ -1177,7 +1177,7 @@ class ContestMeasureListManager(models.Manager):
         return 0
 
     @staticmethod
-    def retrieve_measures(
+    def retrieve_measure_list(
             google_civic_election_id=0,
             ballotpedia_district_id=0,
             state_code="",
@@ -1220,7 +1220,7 @@ class ContestMeasureListManager(models.Manager):
             success = True
         except Exception as e:
             handle_exception(e, logger=logger)
-            status = 'FAILED retrieve_measures ' \
+            status = 'FAILED retrieve_measure_list ' \
                      '{error} [type: {error_type}]'.format(error=e, error_type=type(e))
             success = False
 
@@ -2019,3 +2019,22 @@ class ContestMeasuresArePossibleDuplicates(models.Model):
         else:
             # If the we_vote_id passed in wasn't found, don't return another we_vote_id
             return ""
+
+
+class MeasureCrowdsourced(models.Model):
+    election_date_as_integer = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    hide_from_others = models.BooleanField(default=False)
+    is_draft = models.BooleanField(default=True)
+    is_matched_to_measure = models.BooleanField(default=False)
+    google_civic_election_id = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    # The lat/long manually chosen by voter submitting this measure
+    latitude = models.FloatField(default=None, null=True)
+    longitude = models.FloatField(default=None, null=True)
+    measure_name = models.TextField(null=False, blank=False)
+    # Which ContestOffice has this been matched to?
+    measure_we_vote_id = models.CharField(max_length=255, default=None, null=True, db_index=True)
+    state_code = models.CharField(max_length=2, null=True, db_index=True)
+    text_for_map_search = models.TextField(null=False, blank=False)
+    voter_latitude = models.FloatField(default=None, null=True)
+    voter_longitude = models.FloatField(default=None, null=True)
+    voter_we_vote_id_created = models.CharField(max_length=255, default=None, null=True, db_index=True)
