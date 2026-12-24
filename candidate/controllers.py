@@ -27,12 +27,12 @@ from organization.models import ORGANIZATION_WEBSITES_TO_EXCLUDE_FROM_SCRAPER
 from politician.models import Politician, PoliticianManager
 from position.controllers import move_positions_to_another_candidate, update_all_position_details_from_candidate
 from twitter.models import TwitterUserManager
-from wevote_functions.functions import add_period_to_middle_name_initial, add_period_to_name_prefix_and_suffix, \
-    convert_to_int, convert_to_political_party_constant, \
+from wevote_functions.functions import convert_to_int, convert_to_political_party_constant, \
     extract_instagram_handle_from_text_string, extract_twitter_handle_from_text_string, extract_website_from_url, \
-    is_url_valid, MIDDLE_INITIAL_WITH_PERIOD_SUBSTRINGS, MIDDLE_INITIAL_WITHOUT_PERIOD_SUBSTRINGS, \
-    normalize_facebook_for_comparison, \
-    normalize_sms_phone_number_for_voter_update, positive_value_exists, process_request_from_master, \
+    is_url_valid, normalize_facebook_for_comparison, normalize_sms_phone_number_for_voter_update, \
+    positive_value_exists, process_request_from_master
+from wevote_functions.functions_name import add_period_to_middle_name_initial, add_period_to_name_prefix_and_suffix, \
+    MIDDLE_INITIAL_WITH_PERIOD_SUBSTRINGS, MIDDLE_INITIAL_WITHOUT_PERIOD_SUBSTRINGS, \
     remove_period_from_middle_name_initial, remove_period_from_name_prefix_and_suffix
 from wevote_functions.functions_date import convert_date_to_we_vote_date_string, \
     convert_we_vote_date_string_to_date_as_integer, get_current_date_as_integer, get_current_year_as_integer, \
@@ -1954,7 +1954,7 @@ def generate_candidate_dict_list_from_candidate_object_list(
         if election_id_integer not in election_id_list:
             election_id_list.append(election_id_integer)
     if len(office_we_vote_id_list) > 0:
-        results = office_list_manager.retrieve_offices(
+        results = office_list_manager.retrieve_office_list(
             retrieve_from_this_office_we_vote_id_list=office_we_vote_id_list,
             return_list_of_objects=True)
         if results['office_list_found']:

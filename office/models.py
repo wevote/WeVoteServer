@@ -135,7 +135,6 @@ class ContestOffice(models.Model):
     # We keep the last value in WeVoteSetting.we_vote_id_last_contest_office_integer
     DoesNotExist = None
     MultipleObjectsReturned = None
-    objects = None
     we_vote_id = models.CharField(
         verbose_name="we vote permanent id for this contest office", max_length=255, default=None, null=True,
         blank=True, unique=True)
@@ -253,12 +252,33 @@ class ContestOffice(models.Model):
     # Which office held does this contest_office lead to?
     office_held_we_vote_id = models.CharField(max_length=255, default=None, null=True, db_index=True)
 
+    objects = None
+
     class Meta:
         indexes = [
             models.Index(
                 fields=['we_vote_id'],
                 name='contest_office_id_index'),
         ]
+
+    # We override the save function, so we can auto-generate we_vote_id
+    def save(self, *args, **kwargs):
+        # Even if this data came from another source we still need a unique we_vote_id
+        if self.we_vote_id:
+            self.we_vote_id = self.we_vote_id.strip().lower()
+        if self.we_vote_id == "" or self.we_vote_id is None:  # If there isn't a value...
+            # ...generate a new id
+            site_unique_id_prefix = fetch_site_unique_id_prefix()
+            next_local_integer = fetch_next_we_vote_id_contest_office_integer()
+            # "wv" = We Vote
+            # site_unique_id_prefix = a generated (or assigned) unique id for one server running We Vote
+            # "off" = tells us this is a unique id for a ContestOffice
+            # next_integer = a unique, sequential integer for this server - not necessarily tied to database id
+            self.we_vote_id = "wv{site_unique_id_prefix}off{next_integer}".format(
+                site_unique_id_prefix=site_unique_id_prefix,
+                next_integer=next_local_integer,
+            )
+        super(ContestOffice, self).save(*args, **kwargs)
 
     def get_election_day_text(self):
         if positive_value_exists(self.google_civic_election_id):
@@ -295,25 +315,6 @@ class ContestOffice(models.Model):
         if self.is_ballotpedia_primary_runoff_election:
             return "primary_runoff_election"
         return ""
-
-    # We override the save function, so we can auto-generate we_vote_id
-    def save(self, *args, **kwargs):
-        # Even if this data came from another source we still need a unique we_vote_id
-        if self.we_vote_id:
-            self.we_vote_id = self.we_vote_id.strip().lower()
-        if self.we_vote_id == "" or self.we_vote_id is None:  # If there isn't a value...
-            # ...generate a new id
-            site_unique_id_prefix = fetch_site_unique_id_prefix()
-            next_local_integer = fetch_next_we_vote_id_contest_office_integer()
-            # "wv" = We Vote
-            # site_unique_id_prefix = a generated (or assigned) unique id for one server running We Vote
-            # "off" = tells us this is a unique id for a ContestOffice
-            # next_integer = a unique, sequential integer for this server - not necessarily tied to database id
-            self.we_vote_id = "wv{site_unique_id_prefix}off{next_integer}".format(
-                site_unique_id_prefix=site_unique_id_prefix,
-                next_integer=next_local_integer,
-            )
-        super(ContestOffice, self).save(*args, **kwargs)
 
 
 class ContestOfficeManager(models.Manager):
@@ -1342,14 +1343,14 @@ class ContestOfficeListManager(models.Manager):
         if positive_value_exists(state_code):
             # If we pass in a state_code, we also want to retrieve the national offices not assigned to any state
             include_national_offices = True
-        return self.retrieve_offices(
+        return self.retrieve_office_list(
             google_civic_election_id, state_code, office_list, return_list_of_objects,
             include_national_offices=include_national_offices, read_only=read_only)
 
     def retrieve_offices_by_list(self, office_list, return_list_of_objects=False):
         google_civic_election_id = 0
         state_code = ""
-        return self.retrieve_offices(google_civic_election_id, state_code, office_list, return_list_of_objects)
+        return self.retrieve_office_list(google_civic_election_id, state_code, office_list, return_list_of_objects)
 
     @staticmethod
     def fetch_office_count(
@@ -1406,7 +1407,7 @@ class ContestOfficeListManager(models.Manager):
         return 0
 
     @staticmethod
-    def retrieve_offices(
+    def retrieve_office_list(
             google_civic_election_id=0,
             state_code="",
             retrieve_from_this_office_we_vote_id_list=[],
@@ -1945,11 +1946,12 @@ class ContestOfficesAreNotDuplicates(models.Model):
     """
     MultipleObjectsReturned = None
     DoesNotExist = None
-    objects = None
     contest_office1_we_vote_id = models.CharField(
         verbose_name="first contest office we are tracking", max_length=255, null=True, unique=False, db_index=True)
     contest_office2_we_vote_id = models.CharField(
         verbose_name="second contest office we are tracking", max_length=255, null=True, unique=False, db_index=True)
+
+    objects = None
 
     def fetch_other_office_we_vote_id(self, one_we_vote_id):
         if one_we_vote_id == self.contest_office1_we_vote_id:
@@ -2046,6 +2048,25 @@ def remove_office_district_false_positives(contest_office_name='', contest_offic
     return contest_office_list_filtered
 
 
+class OfficeCrowdsourced(models.Model):
+    election_date_as_integer = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    hide_from_others = models.BooleanField(default=False)
+    is_draft = models.BooleanField(default=True)
+    is_matched_to_office = models.BooleanField(default=False)
+    google_civic_election_id = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    # The lat/long manually chosen by voter submitting this office
+    latitude = models.FloatField(default=None, null=True)
+    longitude = models.FloatField(default=None, null=True)
+    office_name = models.TextField(null=False, blank=False)
+    # Which ContestOffice has this been matched to?
+    office_we_vote_id = models.CharField(max_length=255, default=None, null=True, db_index=True)
+    state_code = models.CharField(max_length=2, null=True, db_index=True)
+    text_for_map_search = models.TextField(default=None, null=True)
+    voter_latitude = models.FloatField(default=None, null=True)
+    voter_longitude = models.FloatField(default=None, null=True)
+    voter_we_vote_id_created = models.CharField(max_length=255, default=None, null=True, db_index=True)
+
+
 class OfficeExplanation(models.Model):
     # The we_vote_id identifier is unique across all We Vote sites, and allows us to share our data with other
     # organizations
@@ -2054,7 +2075,6 @@ class OfficeExplanation(models.Model):
     # We keep the last value in WeVoteSetting.we_vote_id_last_office_explanation_integer
     DoesNotExist = None
     MultipleObjectsReturned = None
-    objects = None
 
     date_last_updated = models.DateTimeField(null=True, auto_now=True)
     office_explanation = models.TextField(null=True)
@@ -2066,6 +2086,8 @@ class OfficeExplanation(models.Model):
     youtube_url_horizontal = models.TextField(null=True)
     youtube_url_vertical = models.TextField(null=True)
     we_vote_id = models.CharField(max_length=255, default=None, null=True, unique=True)
+
+    objects = None
 
     class Meta:
         indexes = [
@@ -2092,3 +2114,216 @@ class OfficeExplanation(models.Model):
                 next_integer=next_local_integer,
             )
         super(OfficeExplanation, self).save(*args, **kwargs)
+
+
+class OfficesCrowdsourcedForLocation(models.Model):
+    # We store YYYYMMDD as an integer for very fast lookup (ex/ "20170901" for September, 1, 2017)
+    #  date_as_integer is the day it is generated for viewing (since it is regenerated daily).
+    date_as_integer = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    date_last_retrieved = models.DateField(null=True, auto_now=False)
+    date_last_updated = models.DateField(null=True, auto_now=True)
+    election_date_as_integer = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    google_civic_election_id = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    latitude = models.FloatField(null=True)
+    longitude = models.FloatField(null=True)
+    office_crowdsourced_id_01 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_02 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_03 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_04 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_05 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_06 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_07 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_08 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_09 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_10 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_11 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_12 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_13 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_14 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_15 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_16 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_17 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_18 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_19 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_20 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_21 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_22 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_23 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_24 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_25 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_26 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_27 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_28 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_29 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_30 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_name_01 = models.CharField(max_length=255, null=True)
+    office_name_02 = models.CharField(max_length=255, null=True)
+    office_name_03 = models.CharField(max_length=255, null=True)
+    office_name_04 = models.CharField(max_length=255, null=True)
+    office_name_05 = models.CharField(max_length=255, null=True)
+    office_name_06 = models.CharField(max_length=255, null=True)
+    office_name_07 = models.CharField(max_length=255, null=True)
+    office_name_08 = models.CharField(max_length=255, null=True)
+    office_name_09 = models.CharField(max_length=255, null=True)
+    office_name_10 = models.CharField(max_length=255, null=True)
+    office_name_11 = models.CharField(max_length=255, null=True)
+    office_name_12 = models.CharField(max_length=255, null=True)
+    office_name_13 = models.CharField(max_length=255, null=True)
+    office_name_14 = models.CharField(max_length=255, null=True)
+    office_name_15 = models.CharField(max_length=255, null=True)
+    office_name_16 = models.CharField(max_length=255, null=True)
+    office_name_17 = models.CharField(max_length=255, null=True)
+    office_name_18 = models.CharField(max_length=255, null=True)
+    office_name_19 = models.CharField(max_length=255, null=True)
+    office_name_20 = models.CharField(max_length=255, null=True)
+    office_name_21 = models.CharField(max_length=255, null=True)
+    office_name_22 = models.CharField(max_length=255, null=True)
+    office_name_23 = models.CharField(max_length=255, null=True)
+    office_name_24 = models.CharField(max_length=255, null=True)
+    office_name_25 = models.CharField(max_length=255, null=True)
+    office_name_26 = models.CharField(max_length=255, null=True)
+    office_name_27 = models.CharField(max_length=255, null=True)
+    office_name_28 = models.CharField(max_length=255, null=True)
+    office_name_29 = models.CharField(max_length=255, null=True)
+    office_name_30 = models.CharField(max_length=255, null=True)
+    office_we_vote_id_01 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_02 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_03 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_04 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_05 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_06 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_07 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_08 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_09 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_10 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_11 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_12 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_13 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_14 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_15 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_16 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_17 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_18 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_19 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_20 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_21 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_22 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_23 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_24 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_25 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_26 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_27 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_28 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_29 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_30 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+
+    state_code = models.CharField(max_length=2, null=True, db_index=True)
+    # text_for_map_search is used when searching for specific voter.
+    text_for_map_search = models.CharField(default=None, max_length=255, null=True)
+    voter_we_vote_id = models.CharField(default=None, max_length=255, null=True)
+
+
+
+class OfficesFollowedByVoter(models.Model):
+    date_last_retrieved = models.DateField(null=True, auto_now=False)
+    date_last_updated = models.DateField(null=True, auto_now=True)
+    election_date_as_integer = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    google_civic_election_id = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    latitude = models.FloatField(null=True)
+    longitude = models.FloatField(null=True)
+    office_crowdsourced_id_01 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_02 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_03 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_04 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_05 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_06 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_07 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_08 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_09 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_10 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_11 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_12 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_13 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_14 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_15 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_16 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_17 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_18 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_19 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_20 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_21 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_22 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_23 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_24 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_25 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_26 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_27 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_28 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_29 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_crowdsourced_id_30 = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_name_01 = models.CharField(max_length=255, null=True)
+    office_name_02 = models.CharField(max_length=255, null=True)
+    office_name_03 = models.CharField(max_length=255, null=True)
+    office_name_04 = models.CharField(max_length=255, null=True)
+    office_name_05 = models.CharField(max_length=255, null=True)
+    office_name_06 = models.CharField(max_length=255, null=True)
+    office_name_07 = models.CharField(max_length=255, null=True)
+    office_name_08 = models.CharField(max_length=255, null=True)
+    office_name_09 = models.CharField(max_length=255, null=True)
+    office_name_10 = models.CharField(max_length=255, null=True)
+    office_name_11 = models.CharField(max_length=255, null=True)
+    office_name_12 = models.CharField(max_length=255, null=True)
+    office_name_13 = models.CharField(max_length=255, null=True)
+    office_name_14 = models.CharField(max_length=255, null=True)
+    office_name_15 = models.CharField(max_length=255, null=True)
+    office_name_16 = models.CharField(max_length=255, null=True)
+    office_name_17 = models.CharField(max_length=255, null=True)
+    office_name_18 = models.CharField(max_length=255, null=True)
+    office_name_19 = models.CharField(max_length=255, null=True)
+    office_name_20 = models.CharField(max_length=255, null=True)
+    office_name_21 = models.CharField(max_length=255, null=True)
+    office_name_22 = models.CharField(max_length=255, null=True)
+    office_name_23 = models.CharField(max_length=255, null=True)
+    office_name_24 = models.CharField(max_length=255, null=True)
+    office_name_25 = models.CharField(max_length=255, null=True)
+    office_name_26 = models.CharField(max_length=255, null=True)
+    office_name_27 = models.CharField(max_length=255, null=True)
+    office_name_28 = models.CharField(max_length=255, null=True)
+    office_name_29 = models.CharField(max_length=255, null=True)
+    office_name_30 = models.CharField(max_length=255, null=True)
+    office_we_vote_id_01 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_02 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_03 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_04 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_05 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_06 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_07 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_08 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_09 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_10 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_11 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_12 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_13 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_14 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_15 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_16 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_17 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_18 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_19 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_20 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_21 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_22 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_23 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_24 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_25 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_26 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_27 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_28 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_29 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+    office_we_vote_id_30 = models.CharField(default=None, max_length=255, null=True, unique=False, db_index=True)
+
+    state_code = models.CharField(max_length=2, null=True, db_index=True)
+    # text_for_map_search is used when searching for specific voter.
+    text_for_map_search = models.CharField(default=None, max_length=255, null=True)
+    voter_we_vote_id = models.CharField(default=None, max_length=255, null=True)
+

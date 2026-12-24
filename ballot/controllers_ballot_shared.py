@@ -77,7 +77,7 @@ def shared_item_ballot_retrieve_for_api(  # sharedItemBallotRetrieve
 
         # Get all possible offices, so we can have a ballot_item entry per office (primaries and general)
         office_list_manager = ContestOfficeListManager()
-        results = office_list_manager.retrieve_offices(
+        results = office_list_manager.retrieve_office_list(
             retrieve_from_this_office_we_vote_id_list=office_we_vote_id_list,
             return_list_of_objects=True,
             read_only=True)

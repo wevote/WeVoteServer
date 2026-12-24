@@ -31,8 +31,8 @@ from voter.models import voter_has_authority
 import wevote_functions.admin
 from wevote_functions.functions import convert_to_int, positive_value_exists, STATE_CODE_MAP, \
     extract_instagram_handle_from_text_string, extract_twitter_handle_from_text_string, \
-    extract_first_name_from_full_name, \
-    extract_last_name_from_full_name, extract_state_from_ocd_division_id
+    extract_state_from_ocd_division_id
+from wevote_functions.functions_name import extract_first_name_from_full_name, extract_last_name_from_full_name
 from wevote_functions.functions_date import DATE_FORMAT_YMD_HMS
 from wevote_settings.constants import IS_BATTLEGROUND_YEARS_AVAILABLE, OFFICE_HELD_YEARS_AVAILABLE
 

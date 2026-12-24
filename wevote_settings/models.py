@@ -42,7 +42,6 @@ class WeVoteSetting(models.Model):
     """
     DoesNotExist = None
     MultipleObjectsReturned = None
-    objects = None
     name = models.CharField(verbose_name='setting name', blank=True, null=True, max_length=255)
 
     # We store in the settings database values of many different kind of data types
@@ -61,6 +60,8 @@ class WeVoteSetting(models.Model):
     integer_value = models.BigIntegerField(verbose_name='integer value', null=True, blank=True)
     boolean_value = models.BooleanField(verbose_name='boolean value', blank=True, default=None, null=True)
     admin_app = models.BooleanField(verbose_name='allow changes via admin app', default=False)
+
+    objects = None
 
 
 class WeVoteSettingsManager(models.Manager):
@@ -572,7 +573,6 @@ class RemoteRequestHistory(models.Model):
     Keep a log of events when reaching out to Remote servers with requests
     """
     # The data and time we reached out to the Remote server
-    objects = None
     datetime_of_action = models.DateTimeField(verbose_name='date and time of action', auto_now=True)
     # If a 'ballot' entry, store the election this is for
     google_civic_election_id = models.PositiveIntegerField(verbose_name="google civic election id", null=True)
@@ -583,6 +583,8 @@ class RemoteRequestHistory(models.Model):
     representative_we_vote_id = models.CharField(max_length=255, unique=False, null=True)
     number_of_results = models.PositiveIntegerField(verbose_name="number of results", null=True, default=0)
     status = models.TextField(verbose_name="Request status message", default="", null=True, blank=True)
+
+    objects = None
 
 
 class RemoteRequestHistoryManager(models.Manager):

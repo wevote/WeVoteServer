@@ -18,7 +18,7 @@ from apis_v1.views import views_activity, views_apple, views_docs, views_analyti
     views_election, views_extension, views_facebook, views_friend, \
     views_issues, views_measure, views_misc, views_organization, \
     views_pledge_to_vote, views_politician, views_position, views_reaction, views_representative, \
-    views_retrieve_tables, views_share, views_twitter, views_voter, views_voter_guide, \
+    views_retrieve_tables, views_share, views_twitter, views_voter, views_voter_crowdsourced, views_voter_guide, \
     views_googlebot_site_map
 from apis_v1.views.views_retrieve_tables import backup_one_table_to_s3_view
 from ballot.views_admin import ballot_items_sync_out_view, ballot_returned_sync_out_view
@@ -397,6 +397,15 @@ urlpatterns = [
                   re_path(r'^voterAllBookmarksStatusRetrieve/',
                           views_voter.voter_all_bookmarks_status_retrieve_view,
                           name='voterAllBookmarksStatusRetrieveView'),
+                  re_path(r'^voterBallotItemCrowdsourcedSave/',
+                          views_voter_crowdsourced.voter_ballot_item_crowdsourced_save_view,
+                          name='voterBallotItemCrowdsourcedSaveView'),
+                  re_path(r'^voterBallotItemCrowdsourcedSearch/',
+                          views_voter_crowdsourced.voter_ballot_item_crowdsourced_search_view,
+                          name='voterBallotItemCrowdsourcedSearchView'),
+                  re_path(r'^voterBallotItemsCrowdsourced/',
+                          views_voter_crowdsourced.voter_ballot_items_crowdsourced_view,
+                          name='voterBallotItemsCrowdsourcedView'),
                   re_path(r'^voterBallotItemsRetrieve/', views_voter.voter_ballot_items_retrieve_view,
                           name='voterBallotItemsRetrieveView'),
                   re_path(r'^voterBallotItemsRetrieveFromGoogleCivic/',
@@ -429,6 +438,8 @@ urlpatterns = [
                           views_voter.voter_facebook_sign_in_retrieve_view, name='voterFacebookSignInRetrieveView'),
                   re_path(r'^voterFacebookSignInSave/',
                           views_voter.voter_facebook_sign_in_save_view, name='voterFacebookSignInSaveView'),
+                  re_path(r'^voterFlagSave/',
+                          views_voter_crowdsourced.voter_flag_save_view, name='voterFlagSaveView'),
                   re_path(r'^voterFollowAllOrganizationsFollowedByOrganization/',
                           views_voter.voter_follow_all_organizations_followed_by_organization_view,
                           name='voterFollowAllOrganizationsFollowedByOrganizationView'),
@@ -884,9 +895,20 @@ urlpatterns = [
                   path('docs/voterAllBookmarksStatusRetrieve/',
                        views_docs.api_doc_view, {'api_name': 'voter_all_bookmarks_status_retrieve'},
                        name='voterAllBookmarksStatusRetrieveDocs'),
+                  path('docs/voterBallotItemCrowdsourcedSave/',
+                       views_docs.api_doc_view,
+                       {'api_name': 'voter_ballot_item_crowdsourced_save'},
+                       name='voterBallotItemCrowdsourcedSaveDocs'),
+                  path('docs/voterBallotItemCrowdsourcedSearch/',
+                       views_docs.api_doc_view,
+                       {'api_name': 'voter_ballot_item_crowdsourced_search'},
+                       name='voterBallotItemCrowdsourcedSearchDocs'),
                   path('docs/voterBallotItemsRetrieve/',
                        views_docs.api_doc_view,
                        {'api_name': 'voter_ballot_items_retrieve'}, name='voterBallotItemsRetrieveDocs'),
+                  path('docs/voterBallotItemsCrowdsourced/',
+                       views_docs.api_doc_view,
+                       {'api_name': 'voter_ballot_items_crowdsourced'}, name='voterBallotItemsCrowdsourcedDocs'),
                   path('docs/voterBallotItemsRetrieveFromGoogleCivic/',
                        views_docs.api_doc_view, {'api_name': 'voter_ballot_items_retrieve_from_google_civic'},
                        name='voterBallotItemsRetrieveFromGoogleCivicDocs'),
@@ -924,6 +946,9 @@ urlpatterns = [
                   path('docs/voterFacebookSignInSave/',
                        views_docs.api_doc_view,
                        {'api_name': 'voter_facebook_sign_in_save'}, name='voterFacebookSignInSaveDocs'),
+                  path('docs/voterFlagSave/',
+                       views_docs.api_doc_view,
+                       {'api_name': 'voter_flag_save'}, name='voterFlagSaveDocs'),
                   path('docs/voterFollowAllOrganizationsFollowedByOrganization/',
                        views_docs.api_doc_view, {'api_name': 'voter_follow_all_organizations_followed_by_organization'},
                        name='voterFollowAllOrganizationsFollowedByOrganizationDocs'),

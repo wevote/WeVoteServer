@@ -35,10 +35,9 @@ from representative.models import RepresentativeManager
 from voter.models import Voter, VoterManager
 from config.environment_variable_functions import get_environment_variable
 import wevote_functions.admin
-from wevote_functions.functions import candidate_party_display, convert_to_int, \
-    convert_to_political_party_constant, extract_instagram_handle_from_text_string, \
-    positive_value_exists, \
-    process_request_from_master, remove_middle_initial_from_name
+from wevote_functions.functions import candidate_party_display, convert_to_int, convert_to_political_party_constant, \
+    extract_instagram_handle_from_text_string, positive_value_exists, process_request_from_master
+from wevote_functions.functions_name import remove_middle_initial_from_name
 from wevote_functions.functions_date import convert_we_vote_date_string_to_date_as_integer, generate_date_as_integer, \
     generate_localized_datetime_from_obj, DATE_FORMAT_YMD_HMS
 
@@ -122,7 +121,7 @@ def add_alternate_names_to_next_spot(politician):
             'values_changed':   values_changed,
         }
 
-    from wevote_functions.functions import MIDDLE_INITIAL_SUBSTRINGS
+    from wevote_functions.functions_name import MIDDLE_INITIAL_SUBSTRINGS
     # Does the politician.politician_name contain a single middle initial?
 
     middle_initial_found = False
@@ -3353,7 +3352,7 @@ def update_parallel_fields_with_years_in_related_objects(
             for candidate_to_office_link in candidate_to_office_link_list:
                 office_we_vote_id_list.append(candidate_to_office_link.contest_office_we_vote_id)
         if len(office_we_vote_id_list) > 0:
-            office_results = office_list_manager.retrieve_offices(
+            office_results = office_list_manager.retrieve_office_list(
                 retrieve_from_this_office_we_vote_id_list=office_we_vote_id_list,
                 return_list_of_objects=True)
             if office_results['success']:
@@ -3557,7 +3556,7 @@ def update_parallel_fields_with_years_in_related_objects(
 
                     # Now update all related offices for this candidate in this year
                     if len(office_we_vote_id_list) > 0 and update_office:
-                        office_results = office_list_manager.retrieve_offices(
+                        office_results = office_list_manager.retrieve_office_list(
                             retrieve_from_this_office_we_vote_id_list=office_we_vote_id_list,
                             return_list_of_objects=True)
                         if office_results['success']:

@@ -470,7 +470,7 @@ def populate_contest_office_data(
     from office.models import ContestOfficeListManager
     contest_office_list_manager = ContestOfficeListManager()
     if contest_office_we_vote_id_list and len(contest_office_we_vote_id_list) > 0:
-        results = contest_office_list_manager.retrieve_offices(
+        results = contest_office_list_manager.retrieve_office_list(
             retrieve_from_this_office_we_vote_id_list=contest_office_we_vote_id_list,
             return_list_of_objects=True,
             read_only=True)

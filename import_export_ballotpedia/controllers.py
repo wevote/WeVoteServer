@@ -961,7 +961,7 @@ def retrieve_ballotpedia_candidates_by_district_from_api(google_civic_election_i
         return results
 
     contest_list_manager = ContestOfficeListManager()
-    results = contest_list_manager.retrieve_offices(
+    results = contest_list_manager.retrieve_office_list(
         google_civic_election_id, state_code, return_list_of_objects=return_list_of_objects)
 
     ballotpedia_race_ids_string = ""
@@ -3192,7 +3192,7 @@ def process_ballotpedia_voter_districts(google_civic_election_id, state_code, mo
             if not positive_value_exists(state_code):
                 state_code = one_district['state_code']
             # Look for any offices in this election with this ballotpedia_district_id
-            results = contest_office_list_manager.retrieve_offices(
+            results = contest_office_list_manager.retrieve_office_list(
                 google_civic_election_id, state_code, [], return_list_of_objects, one_district['ballotpedia_district_id'])
 
             if results['office_list_found']:
@@ -3219,7 +3219,7 @@ def process_ballotpedia_voter_districts(google_civic_election_id, state_code, mo
                     ballot_item_dict_list.append(ballot_item_dict)
 
             # Look for any measures in this election with this ballotpedia_district_id
-            results = measure_list_manager.retrieve_measures(
+            results = measure_list_manager.retrieve_measure_list(
                 google_civic_election_id=google_civic_election_id,
                 ballotpedia_district_id=one_district['ballotpedia_district_id'],
                 state_code=state_code)

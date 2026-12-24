@@ -13,13 +13,14 @@ from election.models import Election, ElectionManager
 from exception.models import handle_exception, handle_record_found_more_than_one_exception
 from image.models import ORGANIZATION_ENDORSEMENTS_IMAGE_NAME
 from office.models import ContestOffice, ContestOfficeManager
-from wevote_functions.functions import add_period_to_middle_name_initial, add_period_to_name_prefix_and_suffix, \
-    candidate_party_display, convert_to_int, \
-    display_full_name_with_correct_capitalization, extract_instagram_handle_from_text_string, \
-    extract_title_from_full_name, extract_first_name_from_full_name, extract_middle_name_from_full_name, \
-    extract_last_name_from_full_name, extract_suffix_from_full_name, extract_nickname_from_full_name, \
-    extract_state_from_ocd_division_id, extract_twitter_handle_from_text_string, \
-    positive_value_exists, remove_period_from_middle_name_initial, remove_period_from_name_prefix_and_suffix
+from wevote_functions.functions import candidate_party_display, convert_to_int, \
+    extract_instagram_handle_from_text_string, extract_state_from_ocd_division_id, \
+    extract_twitter_handle_from_text_string, positive_value_exists
+from wevote_functions.functions_name import add_period_to_middle_name_initial, add_period_to_name_prefix_and_suffix, \
+    display_full_name_with_correct_capitalization, extract_first_name_from_full_name, \
+    extract_last_name_from_full_name, extract_middle_name_from_full_name, extract_nickname_from_full_name, \
+    extract_suffix_from_full_name, extract_title_from_full_name, remove_period_from_middle_name_initial, \
+    remove_period_from_name_prefix_and_suffix
 from wevote_settings.models import fetch_next_we_vote_id_candidate_campaign_integer, fetch_site_unique_id_prefix
 
 logger = wevote_functions.admin.get_logger(__name__)
@@ -279,6 +280,25 @@ class CandidateChangeLog(models.Model):  # Formerly called CandidateLogEntry
             return change_description_augmented
         else:
             return ''
+
+
+class CandidateCrowdsourced(models.Model):
+    candidate_name = models.TextField(null=False, blank=False)
+    # Which CandidateCampaign has this been matched to?
+    candidate_we_vote_id = models.CharField(max_length=255, default=None, null=True, db_index=True)
+    hide_from_others = models.BooleanField(default=False)
+    is_draft = models.BooleanField(default=True)
+    is_matched_to_candidate = models.BooleanField(default=False)
+    is_not_real_candidate = models.BooleanField(default=False)
+    # If an office_we_vote_id doesn't exist, use the OfficeCrowdsourced id
+    office_crowdsourced_id = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    office_we_vote_id = models.CharField(
+        db_index=True, default=None, max_length=255, null=True, unique=False)
+    state_code = models.CharField(max_length=2, null=True, db_index=True)
+    ultimate_election_date = models.PositiveIntegerField(null=True, unique=False, db_index=True)
+    voter_latitude = models.FloatField(default=None, null=True)
+    voter_longitude = models.FloatField(default=None, null=True)
+    voter_we_vote_id_created = models.CharField(max_length=255, default=None, null=True, db_index=True)
 
 
 class CandidateCTCLAlternateMap(models.Model):
@@ -2719,7 +2739,6 @@ class CandidateCampaign(models.Model):
     # then the string "cand", and then a sequential integer like "123".
     # We keep the last value in WeVoteSetting.we_vote_id_last_candidate_campaign_integer
     DoesNotExist = None
-    objects = None
     we_vote_id = models.CharField(
         verbose_name="we vote permanent id of this candidate", max_length=255, default=None, null=True,
         blank=True, unique=True, db_index=True)
@@ -2977,6 +2996,8 @@ class CandidateCampaign(models.Model):
     # Set this for existing candidates once we have created CandidateToOfficeLink (is temporary variable)
     migrated_to_link = models.BooleanField(default=False)
 
+    objects = None
+
     class Meta:
         indexes = [
             models.Index(
@@ -3011,6 +3032,27 @@ class CandidateCampaign(models.Model):
                 fields=['politician_we_vote_id', 'linked_campaignx_we_vote_id', '-id'],
                 name='politician_linked_campaignx'),
         ]
+
+    # We override the save function, so we can auto-generate we_vote_id
+    def save(self, *args, **kwargs):
+        # Even if this data came from another source we still need a unique we_vote_id
+        if self.we_vote_id:
+            self.we_vote_id = self.we_vote_id.strip().lower()
+        if self.we_vote_id == "" or self.we_vote_id is None:  # If there isn't a value...
+            # ...generate a new id
+            site_unique_id_prefix = fetch_site_unique_id_prefix()
+            next_local_integer = fetch_next_we_vote_id_candidate_campaign_integer()
+            # "wv" = We Vote
+            # site_unique_id_prefix = a generated (or assigned) unique id for one server running We Vote
+            # "cand" = tells us this is a unique id for a CandidateCampaign
+            # next_integer = a unique, sequential integer for this server - not necessarily tied to database id
+            self.we_vote_id = "wv{site_unique_id_prefix}cand{next_integer}".format(
+                site_unique_id_prefix=site_unique_id_prefix,
+                next_integer=next_local_integer,
+            )
+        if self.maplight_id == "":  # We want this to be unique IF there is a value, and otherwise "None"
+            self.maplight_id = None
+        super(CandidateCampaign, self).save(*args, **kwargs)
 
     def election(self):
         try:
@@ -3179,27 +3221,6 @@ class CandidateCampaign(models.Model):
 
     def political_party_display(self):
         return candidate_party_display(self.party)
-
-    # We override the save function, so we can auto-generate we_vote_id
-    def save(self, *args, **kwargs):
-        # Even if this data came from another source we still need a unique we_vote_id
-        if self.we_vote_id:
-            self.we_vote_id = self.we_vote_id.strip().lower()
-        if self.we_vote_id == "" or self.we_vote_id is None:  # If there isn't a value...
-            # ...generate a new id
-            site_unique_id_prefix = fetch_site_unique_id_prefix()
-            next_local_integer = fetch_next_we_vote_id_candidate_campaign_integer()
-            # "wv" = We Vote
-            # site_unique_id_prefix = a generated (or assigned) unique id for one server running We Vote
-            # "cand" = tells us this is a unique id for a CandidateCampaign
-            # next_integer = a unique, sequential integer for this server - not necessarily tied to database id
-            self.we_vote_id = "wv{site_unique_id_prefix}cand{next_integer}".format(
-                site_unique_id_prefix=site_unique_id_prefix,
-                next_integer=next_local_integer,
-            )
-        if self.maplight_id == "":  # We want this to be unique IF there is a value, and otherwise "None"
-            self.maplight_id = None
-        super(CandidateCampaign, self).save(*args, **kwargs)
 
 
 def fetch_candidate_count_for_office(office_id=0, office_we_vote_id=''):

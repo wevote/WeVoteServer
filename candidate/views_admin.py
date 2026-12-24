@@ -56,11 +56,11 @@ from volunteer_task.models import VOLUNTEER_ACTION_DUPLICATE_POLITICIAN_ANALYSIS
 from voter.models import fetch_voter_from_voter_device_link, VoterManager, voter_has_authority
 from voter_guide.models import VoterGuide
 from wevote_functions.create_trigram_index import create_trigram_index
-from wevote_functions.functions import convert_to_int, \
-    extract_instagram_handle_from_text_string, extract_twitter_handle_from_text_string, \
-    get_voter_api_device_id, list_intersection, normalize_bluesky_handle, normalize_threads_handle, normalize_tiktok_url, \
-    positive_value_exists, STATE_CODE_MAP, display_full_name_with_correct_capitalization, \
+from wevote_functions.functions import convert_to_int, extract_instagram_handle_from_text_string, \
+    extract_twitter_handle_from_text_string, get_voter_api_device_id, list_intersection, normalize_bluesky_handle, \
+    normalize_threads_handle, normalize_tiktok_url, positive_value_exists, STATE_CODE_MAP, \
     extract_state_from_ocd_division_id
+from wevote_functions.functions_name import display_full_name_with_correct_capitalization
 from wevote_functions.functions_date import convert_we_vote_date_string_to_date_as_integer, \
     get_current_year_as_integer, generate_localized_datetime_from_obj, DATE_FORMAT_YMD, DATE_FORMAT_DAY_TWO_DIGIT
 from wevote_settings.constants import ELECTION_YEARS_AVAILABLE

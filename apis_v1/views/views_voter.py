@@ -66,7 +66,7 @@ from voter_guide.controllers import voter_follow_all_organizations_followed_by_o
 from wevote_functions.functions import convert_to_int, generate_random_string, \
     get_maximum_number_to_retrieve_from_request, \
     get_voter_device_id, is_voter_device_id_valid, positive_value_exists, normalize_sms_phone_number_for_voter_update
-from wevote_functions.functions import extract_first_name_from_full_name, extract_last_name_from_full_name
+from wevote_functions.functions_name import extract_first_name_from_full_name, extract_last_name_from_full_name
 from wevote_functions.functions_date import DATE_FORMAT_YMD_HMS
 
 logger = wevote_functions.admin.get_logger(__name__)

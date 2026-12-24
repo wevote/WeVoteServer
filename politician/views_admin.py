@@ -48,12 +48,11 @@ from voter.models import fetch_voter_from_voter_device_link, voter_has_authority
 from wevote_functions import functions_test_links
 from wevote_functions.create_trigram_index import create_trigram_index
 from wevote_functions.functions import convert_to_int, convert_to_political_party_constant, \
-    extract_first_name_from_full_name, extract_instagram_handle_from_text_string, \
-    extract_middle_name_from_full_name, extract_last_name_from_full_name, \
-    extract_state_from_ocd_division_id, extract_twitter_handle_from_text_string, \
-    generate_random_string, get_voter_api_device_id, \
-    normalize_bluesky_handle, normalize_threads_handle, \
-    normalize_tiktok_url, positive_value_exists, STATE_CODE_MAP, display_full_name_with_correct_capitalization
+    extract_instagram_handle_from_text_string, extract_state_from_ocd_division_id, \
+    extract_twitter_handle_from_text_string, generate_random_string, get_voter_api_device_id, \
+    normalize_bluesky_handle, normalize_threads_handle, normalize_tiktok_url, positive_value_exists, STATE_CODE_MAP
+from wevote_functions.functions_name import display_full_name_with_correct_capitalization, \
+    extract_first_name_from_full_name, extract_last_name_from_full_name, extract_middle_name_from_full_name
 from wevote_functions.functions_date import convert_date_to_we_vote_date_string, \
     convert_we_vote_date_string_to_date_as_integer, generate_localized_datetime_from_obj, get_current_date_as_integer, \
     DATE_FORMAT_YMD_HMS

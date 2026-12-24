@@ -842,7 +842,7 @@ def repair_ballot_items_for_election(google_civic_election_id, refresh_from_goog
     candidate_list = CandidateListManager()
     office_list_manager = ContestOfficeListManager()
     measure_list_manager = ContestMeasureListManager()
-    results = office_list_manager.retrieve_offices(google_civic_election_id=google_civic_election_id)
+    results = office_list_manager.retrieve_office_list(google_civic_election_id=google_civic_election_id)
     offices_in_this_election_list = results['office_list_light']
     ballot_items_deleted_count = 0
     # Start by removing ballot_items for offices that don't have any candidates
@@ -857,7 +857,7 @@ def repair_ballot_items_for_election(google_civic_election_id, refresh_from_goog
     if positive_value_exists(ballot_items_deleted_count):
         status += "BALLOT_ITEMS_DELETED:" + str(ballot_items_deleted_count) + " "
 
-    results = office_list_manager.retrieve_offices(
+    results = office_list_manager.retrieve_office_list(
         google_civic_election_id=google_civic_election_id,
         return_list_of_objects=True,
         read_only=True,
@@ -867,7 +867,7 @@ def repair_ballot_items_for_election(google_civic_election_id, refresh_from_goog
         results = ballot_item_manager.refresh_all_ballot_item_office_entries(contest_office=contest_office)
         number_of_ballot_items_updated += results['number_of_ballot_items_updated']
 
-    results = measure_list_manager.retrieve_measures(
+    results = measure_list_manager.retrieve_measure_list(
         google_civic_election_id=google_civic_election_id,
         read_only=True,
     )
@@ -3026,7 +3026,7 @@ def generate_ballot_item_list_from_object_list(
     if len(contest_measure_we_vote_id_list) > 0:
         # Retrieve all of these measures with a single call
         measure_list_manager = ContestMeasureListManager()
-        results = measure_list_manager.retrieve_measures(
+        results = measure_list_manager.retrieve_measure_list(
             measure_we_vote_id_list=contest_measure_we_vote_id_list, read_only=True)
         if results['measure_list_found']:
             measure_list_objects = results['measure_list_objects']
