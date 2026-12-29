@@ -5,7 +5,7 @@
 
 def voter_ballot_item_crowdsourced_search_doc_template_values(url_root):
     """
-    Show documentation about voterBallotItemCrowdsourcedSave
+    Show documentation about voterBallotItemCrowdsourcedSearch
     """
     required_query_parameter_list = [
         {
@@ -110,12 +110,11 @@ def voter_ballot_item_crowdsourced_search_doc_template_values(url_root):
                    '}'
 
     template_values = {
-        'api_name': 'voterBallotItemCrowdsourcedSave',
-        'api_slug': 'voterBallotItemCrowdsourcedSave',
+        'api_name': 'voterBallotItemCrowdsourcedSearch',
+        'api_slug': 'voterBallotItemCrowdsourcedSearch',
         'api_introduction':
-            "Save or create a ballot item for the current voter. Then return the same results as we return with "
-            "voterBallotItemsCrowdsourced.",
-        'try_now_link': 'apis_v1:voterBallotItemCrowdsourcedSaveView',
+            "When voter is getting ready to add an item to their ballot, or share with other voters.",
+        'try_now_link': 'apis_v1:voterBallotItemCrowdsourcedSearchView',
         'try_now_link_variables_dict': try_now_link_variables_dict,
         'url_root': url_root,
         'get_or_post': 'GET',

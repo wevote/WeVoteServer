@@ -459,12 +459,30 @@
               </tr>
               <tr>
                 <td>
+                  <a href="{% url 'apis_v1:voterBallotItemCrowdsourcedSearchDocs' %}">voterBallotItemCrowdsourcedSearch</a>
+                </td>
+                <td></td>
+                <td>
+                  Search for existing candidates, measures or offices to advise what we can create while crowdsourcing.
+                </td>
+              </tr>
+              <tr>
+                <td>
                   <a href="{% url 'apis_v1:voterBallotItemsCrowdsourcedDocs' %}">voterBallotItemsCrowdsourced</a>
                 </td>
                 <td></td>
                 <td>
-                  Retrieve a list of ballot items to display for the current voter that have been crowdsourced
+                  Retrieve a list of ballot items to display for the voter's current location that have been crowdsourced
                     by other voters.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="{% url 'apis_v1:voterBallotItemsFollowedDocs' %}">voterBallotItemsFollowed</a>
+                </td>
+                <td></td>
+                <td>
+                  Retrieve a list of ballot items followed by the current voter that aren't on this voter's location-based ballot.
                 </td>
               </tr>
               <tr>
