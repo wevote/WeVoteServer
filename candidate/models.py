@@ -290,15 +290,16 @@ class CandidateCrowdsourced(models.Model):
     is_draft = models.BooleanField(default=True)
     is_matched_to_candidate = models.BooleanField(default=False)
     is_not_real_candidate = models.BooleanField(default=False)
-    # If an office_we_vote_id doesn't exist, use the OfficeCrowdsourced id
-    office_crowdsourced_id = models.PositiveIntegerField(null=True, unique=False, db_index=True)
-    office_we_vote_id = models.CharField(
-        db_index=True, default=None, max_length=255, null=True, unique=False)
+    political_party = models.CharField(max_length=255, default=None, null=True)
+    politician_we_vote_id = models.CharField(max_length=255, default=None, null=True, db_index=True)
     state_code = models.CharField(max_length=2, null=True, db_index=True)
     ultimate_election_date = models.PositiveIntegerField(null=True, unique=False, db_index=True)
     voter_latitude = models.FloatField(default=None, null=True)
     voter_longitude = models.FloatField(default=None, null=True)
     voter_we_vote_id_created = models.CharField(max_length=255, default=None, null=True, db_index=True)
+
+    def political_party_display(self):
+        return candidate_party_display(self.political_party)
 
 
 class CandidateCTCLAlternateMap(models.Model):
@@ -5589,6 +5590,15 @@ class CandidateToOfficeLink(models.Model):
                          "" + str(self.contest_office_we_vote_id))
             return
         return office
+
+
+class CandidateToOfficeLinkCrowdsourced(models.Model):
+    """
+    """
+    candidate_crowdsourced_id = models.PositiveIntegerField(db_index=True, null=True, unique=False)
+    office_crowdsourced_id = models.PositiveIntegerField(db_index=True, null=True, unique=False)
+    google_civic_election_id = models.PositiveIntegerField(db_index=True, default=0, null=False, blank=False)
+    state_code = models.CharField(db_index=True, max_length=2, null=True)
 
 
 class DeduplicationNeededForStateToday(models.Model):

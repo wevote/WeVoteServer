@@ -217,6 +217,62 @@ NOT_A_PERSON_NAME_KEYWORDS = {
 }
 # Lowercase connector words that are common in office/measure names but rare in a person's name
 NOT_A_PERSON_NAME_CONNECTOR_WORDS = {'and', 'for', 'in', 'of', 'on', 'the', 'to', '&'}
+# Patterns used to recognize measure names. All match whole words only.
+# Words that nearly always mean a measure. Includes partly typed words, since voters search as they type.
+MEASURE_NAME_STRONG_PATTERN = re.compile(
+    r"\b(?:meas(?:u|ur|ure|ures)?"
+    r"|prop(?:o|os|osi|osit|ositi|ositio|osition|ositions|osal|osals|osed)?"
+    r"|refere(?:n|nd|ndu|ndum|ndums|nda)"
+    r"|amend(?:s|ed|ing|m|me|men|ment|ments)?"
+    r"|initiat(?:i|iv|ive|ives)"
+    r"|ordinances?|questions?|advisory vote|ballot issue|bond (?:issue|act)|retention election|charter change)\b",
+    re.IGNORECASE)
+# As strong as the words above, except that "Levy" is also a last name
+MEASURE_NAME_LEVY_PATTERN = re.compile(r"\b(?:levy|levies)\b", re.IGNORECASE)
+# "Issue 1", "Act 58", "SB 330", "Senate Bill 6505", "Atlanta Special 1"
+MEASURE_NAME_NUMBERED_PATTERN = re.compile(
+    r"\b(?:issue|special|act|article|(?:senate|house|assembly) (?:bill|joint resolution)|[sh]b|[sh]jr|[sh]cr)"
+    r"\s*(?:no\.?|number|#)?\s*#?\d+", re.IGNORECASE)
+# Words that suggest a measure, but also show up in office names ("Tax Collector", "Supervisor of Elections")
+MEASURE_NAME_SUPPORTING_PATTERN = re.compile(
+    r"\b(?:tax(?:es)?|bonds?|act|elections?|exemptions?|millage|repeal|authoriz\w+|abolish\w*|legaliz\w+"
+    r"|prohibit\w*|require(?:s|ment|ments)?|funding|renewal|increase|statute|charter|ban)\b", re.IGNORECASE)
+OFFICE_NAME_PATTERN = re.compile(
+    r"\b(?:governor|mayor|senat(?:e|or)|representatives?|assembly(?:member)?|council(?:member)?|commissioners?"
+    r"|supervisors?|collector|assessor|appraiser|treasurer|auditor|controller|comptroller|clerk|recorder"
+    r"|registrar|sheriff|coroner|judge|justice|attorney|director|trustees?|superintendent|secretary|president"
+    r"|inspector|member|board|(?:district|ward|precinct|seat|position|place) (?:no\.? ?)?\d+)\b", re.IGNORECASE)
+# Patterns used to recognize office names. All match whole words only.
+# The title of the person who holds the office
+OFFICE_NAME_ROLE_PATTERN = re.compile(
+    r"\b(?:governor|mayor|president|senators?|representatives?|delegates?|legislator"
+    r"|congress(?:man|woman|person|member)|assembly ?(?:man|woman|person|members?)"
+    r"|council ?(?:man|woman|person|members?|ors?|lors?)|alder(?:man|woman|person)|select(?:man|woman|person)"
+    r"|committee(?:man|woman|person)|commissioners?|supervisors?|trustees?|directors?|regents?|members?"
+    r"|collector|assessor|appraiser|treasurer|auditor|controller|comptroller|clerk|recorder|registrar|surveyor"
+    r"|sheriff|coroner|constable|marshal|judges?|justices?|magistrate|attorney|solicitor|prosecutor"
+    r"|prothonotary|superintendent|secretary|inspector|public (?:defender|advocate)|medical examiner"
+    r"|register of (?:deeds|wills|probate)|(?:county|borough|parish) (?:executive|engineer))\b", re.IGNORECASE)
+# Roles that are rarely last names, unlike "Judge", "Justice", "Clerk" or "Marshal"
+OFFICE_NAME_ENDS_WITH_CLEAR_ROLE_PATTERN = re.compile(
+    r"\b(?:governor|mayor|president|senator|representative|commissioner|supervisor|trustee|director|collector"
+    r"|assessor|appraiser|treasurer|auditor|controller|comptroller|recorder|registrar|surveyor|sheriff|coroner"
+    r"|constable|attorney|solicitor|prosecutor|superintendent"
+    r"|(?:congress|assembly|council|alder|select|committee) ?(?:man|woman|person|member))$", re.IGNORECASE)
+OFFICE_NAME_PARTLY_TYPED_ROLES = (
+    'governor', 'president', 'senator', 'representative', 'congressional', 'commissioner', 'supervisor', 'trustee',
+    'director', 'collector', 'assessor', 'appraiser', 'treasurer', 'auditor', 'controller', 'comptroller',
+    'recorder', 'registrar', 'surveyor', 'sheriff', 'coroner', 'constable', 'attorney', 'solicitor', 'prosecutor',
+    'superintendent', 'secretary', 'council')
+# The body the office holder would serve on: "12th State Senate", "3rd Circuit Court Michigan"
+OFFICE_NAME_BODY_PATTERN = re.compile(
+    r"\b(?:congress|congressional|senate|senatorial|assembly|house|legislature|legislative|council|commission"
+    r"|board|court|judicial)\b", re.IGNORECASE)
+# The seat: "District 5", "Ward 1", "20th District", "6th Dist", "Seat B", "At-large"
+OFFICE_NAME_SEAT_PATTERN = re.compile(
+    r"\b(?:(?:sub)?district|dist\.?|ward|precinct|seat|position|place|division|zone)"
+    r" (?:no\.? ?|number |# ?)?(?:\d+[a-z]?|[a-z])\b"
+    r"|\b\d+(?:st|nd|rd|th) (?:district|dist|ward|precinct|division)\b|\bat[- ]large\b", re.IGNORECASE)
 _first_name_gender_detector = None
 
 
@@ -236,6 +292,113 @@ def is_known_first_name(first_name):
     if len(first_name) < 2:
         return False
     return _get_first_name_gender_detector().get_gender(first_name) != 'unknown'
+
+
+def estimate_probability_text_is_a_measure_name(text):
+    """
+    Heuristic (not a trained model) estimate of how likely a free-text ballot item, like
+    item_uncategorized_name, is the name of a measure, referendum, amendment or proposition, as opposed to
+    the name of an office or a person.
+    :param text:
+    :return: float between 0.0 and 1.0
+    """
+    if text is None or callable(text):
+        return 0.0
+    text = ' '.join(str(text).split())
+    if not text:
+        return 0.0
+
+    has_strong_signal = bool(MEASURE_NAME_STRONG_PATTERN.search(text))
+    has_levy_signal = bool(MEASURE_NAME_LEVY_PATTERN.search(text))
+    has_numbered_signal = bool(MEASURE_NAME_NUMBERED_PATTERN.search(text))
+    supporting_word_count = len({word.lower() for word in MEASURE_NAME_SUPPORTING_PATTERN.findall(text)})
+    if not (has_strong_signal or has_levy_signal or has_numbered_signal or supporting_word_count):
+        return 0.02
+
+    if not has_strong_signal and not has_numbered_signal \
+            and estimate_probability_text_is_a_person_name(text) >= 0.5:
+        # The remaining signals can also be last names: "Julian Bond", "Mark Levy"
+        return 0.1
+
+    score = -1.5
+    if has_strong_signal or has_levy_signal:
+        score += 4.0
+    if has_numbered_signal:
+        score += 3.0
+    score += 2.0 * min(supporting_word_count, 2)
+    if not (has_strong_signal or has_levy_signal or has_numbered_signal) \
+            and OFFICE_NAME_PATTERN.search(text):
+        score -= 4.0  # "Tax Collector", "Supervisor of Elections"
+
+    return round(1.0 / (1.0 + exp(-score)), 3)
+
+
+def is_most_likely_a_measure_name(text):
+    """
+    :param text:
+    :return: True if there is a 50%+ chance (by our heuristic) that text is the name of a measure
+    """
+    return estimate_probability_text_is_a_measure_name(text) >= 0.5
+
+
+def estimate_probability_text_is_an_office_name(text):
+    """
+    Heuristic (not a trained model) estimate of how likely a free-text ballot item, like
+    item_uncategorized_name, is the name of an office a candidate can run for, as opposed to the name of
+    a measure or a person.
+    :param text:
+    :return: float between 0.0 and 1.0
+    """
+    if text is None or callable(text):
+        return 0.0
+    text = ' '.join(str(text).split())
+    if not text:
+        return 0.0
+
+    has_role_signal = bool(OFFICE_NAME_ROLE_PATTERN.search(text)) or _ends_with_partly_typed_office_role(text)
+    has_body_signal = bool(OFFICE_NAME_BODY_PATTERN.search(text))
+    has_seat_signal = bool(OFFICE_NAME_SEAT_PATTERN.search(text))
+    if not (has_role_signal or has_body_signal or has_seat_signal):
+        return 0.02
+
+    measure_probability = estimate_probability_text_is_a_measure_name(text)
+    if measure_probability >= 0.8:
+        # "Baltimore, Maryland, Question F, City Council Budget Powers Amendment"
+        return 0.05
+
+    if not OFFICE_NAME_ENDS_WITH_CLEAR_ROLE_PATTERN.search(text) \
+            and estimate_probability_text_is_a_person_name(text) >= 0.5:
+        # "Governor Gavin Newsom", "Mary Judge". But "Charlotte Mayor" is an office, even though Charlotte is
+        #  also a first name.
+        return 0.1
+
+    score = -1.5
+    if has_role_signal:
+        score += 4.0
+    if has_body_signal:
+        score += 2.5
+    if has_seat_signal:
+        score += 2.5
+    if measure_probability >= 0.5:
+        score -= 2.0  # "Abolishing the Constitution Revision Commission"
+
+    return round(1.0 / (1.0 + exp(-score)), 3)
+
+
+def _ends_with_partly_typed_office_role(text):
+    # Voters search as they type, so recognize "gover", "County Treasu", etc.
+    last_word = text.split()[-1].lower()
+    if OFFICE_NAME_BODY_PATTERN.fullmatch(last_word):
+        return False  # "Commission" is a complete word, not a partly typed "Commissioner"
+    return len(last_word) >= 5 and any(role.startswith(last_word) for role in OFFICE_NAME_PARTLY_TYPED_ROLES)
+
+
+def is_most_likely_an_office_name(text):
+    """
+    :param text:
+    :return: True if there is a 50%+ chance (by our heuristic) that text is the name of an office
+    """
+    return estimate_probability_text_is_an_office_name(text) >= 0.5
 
 
 def estimate_probability_text_is_a_person_name(text, require_two_plus_words=True):

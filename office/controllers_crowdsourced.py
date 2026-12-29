@@ -22,15 +22,17 @@ def generate_office_crowdsourced_dict_list_from_office_crowdsourced_object_list(
         success = False
 
     if not positive_value_exists(candidate_crowdsourced_dict_list):
-        candidate_crowdsourced_dict_list = []
+        candidate_crowdsourced_dict_list = {}
         status += "CANDIDATE_CROWDSOURCED_DICT_LIST_MISSING "
 
     for office_crowdsourced in office_crowdsourced_list:
-        one_office_dict = generate_office_crowdsourced_dict_from_office_crowdsourced_object(
+        results = generate_office_crowdsourced_dict_from_office_crowdsourced_object(
             office_crowdsourced,
             candidate_crowdsourced_dict_list,
         )
-        office_crowdsourced_dict_list.append(one_office_dict)
+        status += results['status']
+        if results['office_crowdsourced_dict_found']:
+            office_crowdsourced_dict_list.append(results['office_crowdsourced_dict'])
 
     results = {
         'office_crowdsourced_dict_list':    office_crowdsourced_dict_list,
@@ -47,7 +49,7 @@ def generate_office_crowdsourced_dict_from_office_crowdsourced_object(
     candidate_list = []
     success = True
     status = ""
-    if not positive_value_exists(office_crowdsourced):
+    if office_crowdsourced is None:  # positive_value_exists returns False for model objects
         status += "OFFICE_CROWDSOURCED_MISSING "
         return {
             'office_crowdsourced_dict':         {},
@@ -58,52 +60,29 @@ def generate_office_crowdsourced_dict_from_office_crowdsourced_object(
 
     office_crowdsourced_id = office_crowdsourced.id
     if positive_value_exists(candidate_crowdsourced_dict_list):
-        # Put into a list all dicts in candidate_crowdsourced_dict_list which have office_crowdsourced_id that matches
-        candidate_list = [candidate_dict for candidate_dict in candidate_crowdsourced_dict_list
-                          if candidate_dict['office_crowdsourced_id'] == office_crowdsourced_id]
+        # candidate_crowdsourced_dict_list is a dict: key is office_crowdsourced_id, value is that office's candidate list
+        candidate_list = candidate_crowdsourced_dict_list.get(office_crowdsourced_id, [])
     else:
         status += "CANDIDATE_CROWDSOURCED_DICT_LIST_MISSING "
 
-    # election_date_as_integer = models.PositiveIntegerField(null=True, unique=False, db_index=True)
-    # hide_from_others = models.BooleanField(default=False)
-    # is_draft = models.BooleanField(default=True)
-    # is_matched_to_office = models.BooleanField(default=False)
-    # google_civic_election_id = models.PositiveIntegerField(null=True, unique=False, db_index=True)
-    # # The lat/long manually chosen by voter submitting this office
-    # latitude = models.FloatField(default=None, null=True)
-    # longitude = models.FloatField(default=None, null=True)
-    # office_name = models.TextField(null=False, blank=False)
-    # # Which ContestOffice has this been matched to?
-    # office_we_vote_id = models.CharField(max_length=255, default=None, null=True, db_index=True)
-    # state_code = models.CharField(max_length=2, null=True, db_index=True)
-    # text_for_map_search = models.TextField(null=False, blank=False)
-    # voter_latitude = models.FloatField(default=None, null=True)
-    # voter_longitude = models.FloatField(default=None, null=True)
-    # voter_we_vote_id_created = models.CharField(max_length=255, default=None, null=True, db_index=True)
     office_crowdsourced_dict = {
         'candidate_list':               candidate_list,
-        'district_name':                get_field('district_name'),
-        'ocd_division_id':              get_field('ocd_division_id'),
-        'office_explanation_text':      office_explanation_text,
-        'office_explanation_we_vote_id': get_field('office_explanation_we_vote_id'),
-        'office_held_description':      get_field('office_held_description'),
-        'office_held_facebook_url':     get_field('office_held_facebook_url'),
-        'office_held_id':               get_field('id'),
-        'office_held_name':             get_field('office_held_name'),
-        'office_held_twitter_handle':   get_field('office_held_twitter_handle'),
-        'office_held_url':              get_field('office_held_url'),
-        'office_held_we_vote_id':       get_field('we_vote_id') or get_field('office_held_we_vote_id'),
-        'primary_party':                primary_party,
-        'race_office_level':            get_field('race_office_level'),
-        'state_code':                   get_field('state_code'),
-        'video_url_horizontal':         video_url_horizontal,
-        'video_url_vertical':           video_url_vertical,
-        'vote_usa_office_id':           get_field('vote_usa_office_id'),
-        'we_vote_id':                   get_field('we_vote_id'),
+        'election_date_as_integer':     office_crowdsourced.election_date_as_integer,
+        'google_civic_election_id':     office_crowdsourced.google_civic_election_id,
+        'hide_from_others':             office_crowdsourced.hide_from_others,
+        'is_draft':                     office_crowdsourced.is_draft,
+        'is_matched_to_office':         office_crowdsourced.is_matched_to_office,
+        'latitude':                     office_crowdsourced.latitude,
+        'longitude':                    office_crowdsourced.longitude,
+        'office_crowdsourced_id':       office_crowdsourced_id,
+        'office_name':                  office_crowdsourced.office_name,
+        'office_we_vote_id':            office_crowdsourced.office_we_vote_id,
+        'state_code':                   office_crowdsourced.state_code,
+        'text_for_map_search':          office_crowdsourced.text_for_map_search,
     }
     return {
         'office_crowdsourced_dict':         office_crowdsourced_dict,
-        'office_crowdsourced_dict_found':   False,
+        'office_crowdsourced_dict_found':   True,
         'status':                           status,
         'success':                          success,
     }

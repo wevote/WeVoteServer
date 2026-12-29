@@ -43,6 +43,7 @@ def voter_ballot_item_crowdsourced_save_view(request):  # voterBallotItemCrowdso
     candidate_crowdsourced_id = convert_to_int(request.GET.get('candidate_crowdsourced_id', 0))
     candidate_name = request.GET.get('candidate_name', '')
     candidate_we_vote_id = request.GET.get('candidate_we_vote_id', '')
+    delete_item = positive_value_exists(request.GET.get('delete_item', False))
     google_civic_election_id = convert_to_int(request.GET.get('google_civic_election_id', 0))
     is_draft = positive_value_exists(request.GET.get('is_draft', True))
     is_instant_search = positive_value_exists(request.GET.get('is_instant_search', False))
@@ -59,6 +60,7 @@ def voter_ballot_item_crowdsourced_save_view(request):  # voterBallotItemCrowdso
         candidate_crowdsourced_id=candidate_crowdsourced_id,
         candidate_name=candidate_name,
         candidate_we_vote_id=candidate_we_vote_id,
+        delete_item=delete_item,
         google_civic_election_id=google_civic_election_id,
         is_draft=is_draft,
         is_instant_search=is_instant_search,
@@ -129,7 +131,31 @@ def voter_ballot_item_crowdsourced_search_view(request):  # voterBallotItemCrowd
 
 def voter_ballot_items_crowdsourced_view(request):  # voterBallotItemsCrowdsourced
     """
-    Request the ballot data requested by the voter
+    Items that have been added (crowdsourced) by other voters and visible to a specific location.
+    This API doesn't include items followed by one voter, those are in voterBallotItemsFollowed.
+    :param request:
+    :return:
+    """
+    voter_device_id = get_voter_device_id(request)  # We standardize how we take in the voter_device_id
+    # If passed in, we want to look at
+    google_civic_election_id = convert_to_int(request.GET.get('google_civic_election_id', 0))
+    ballot_returned_we_vote_id = request.GET.get('ballot_returned_we_vote_id', '')
+    ballot_location_shortcut = request.GET.get('ballot_location_shortcut', '')
+
+    use_test_election = positive_value_exists(request.GET.get('use_test_election', False))
+
+    if use_test_election:
+        google_civic_election_id = 2000  # The Google Civic test election
+
+    json_data = voter_ballot_items_retrieve_for_api(voter_device_id, google_civic_election_id,
+                                                    ballot_returned_we_vote_id, ballot_location_shortcut)
+
+    return HttpResponse(json.dumps(json_data), content_type='application/json')
+
+
+def voter_ballot_items_followed_view(request):  # voterBallotItemsFollowed
+    """
+    Items that have been followed by one voter.
     :param request:
     :return:
     """
